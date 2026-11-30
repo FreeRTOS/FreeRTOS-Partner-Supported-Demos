@@ -107,7 +107,18 @@ void vStartTests( void )
 {
     BaseType_t xResult;
 
-    xResult = xTaskCreate( prvCheckTask, "Check", configMINIMAL_STACK_SIZE, NULL, testrunnerCHECK_TASK_PRIORITY, NULL );
+    #if ( ( configNUMBER_OF_CORES > 1 ) && ( configUSE_CORE_AFFINITY == 1 ) )
+
+        /*
+         * The Check task prints with RLIN30 (configPRINTF) and runs on PE0 only:
+         *   After reset, the peripheral guard of RLIN30 (PBG51 channel 11) allows write accesses with SPID 0 only.
+         *   SPID 0 is the SPID of PE0.
+         */
+        xResult = xTaskCreateAffinitySet( prvCheckTask, "Check", configMINIMAL_STACK_SIZE, NULL, testrunnerCHECK_TASK_PRIORITY,
+                                          ( UBaseType_t ) 1U << 0U, NULL );
+    #else
+        xResult = xTaskCreate( prvCheckTask, "Check", configMINIMAL_STACK_SIZE, NULL, testrunnerCHECK_TASK_PRIORITY, NULL );
+    #endif
 
     if( xResult == pdPASS )
     {

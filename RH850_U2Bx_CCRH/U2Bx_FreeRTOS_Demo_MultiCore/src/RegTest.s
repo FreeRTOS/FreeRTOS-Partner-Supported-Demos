@@ -220,7 +220,7 @@ reg2_loop:
 
     mov 0x205, r12
     cmp r12, r5
-    bne reg1_error_loop
+    bne reg2_error_loop
 
     mov 0x206, r12
     cmp r12, r6

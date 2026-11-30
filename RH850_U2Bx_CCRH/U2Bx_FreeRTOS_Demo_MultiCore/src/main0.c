@@ -1,3 +1,29 @@
+/*
+ * FreeRTOS V202212.00
+ * Copyright (C) 2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to
+ * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+ * the Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+ * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+ * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ *
+ * https://www.FreeRTOS.org
+ * https://github.com/FreeRTOS
+ *
+ */
+
 /***********************************************************************/
 /*  FILE        : main0.c                                              */
 /*  DATE        : Wed, Oct 16, 2024                                    */
@@ -6,180 +32,285 @@
 /*  NOTE: THIS IS A TYPICAL EXAMPLE.                                   */
 /***********************************************************************/
 
-/***********************************************************************************************************************
- * Includes
- **********************************************************************************************************************/
+/* Standard includes. */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
+/* Device and compiler includes. */
 #include "iodefine.h"
-#include "bsp_compiler_support.h"
-#include "vector_data.h"
+#include "compiler_support.h"
+
+/* FreeRTOS includes. */
 #include "FreeRTOS.h"
 #include "task.h"
+
+/* Demo includes. */
 #include "TestRunner.h"
 #include "Config_UART0.h"
 
-/***********************************************************************************************************************
- * Macro definitions
- **********************************************************************************************************************/
-#if ( configNUMBER_OF_CORES > 1 )
-/* Base address of PEn EIC1. */
-    #define PE0EIC1                   ( 0xFFFC4002 )
-    #define PE1EIC1                   ( 0xFFFC8002 )
-    #define PE2EIC1                   ( 0xFFFCC002 )
+/*
+ * Restore CC-RH warnings suppressed in FreeRTOSConfigMultiCore.h:
+ *   W0520550 - Set but never used.
+ *   W0520111 - Statement is unreachable.
+ */
+#if defined( __CCRH__ )
+    #pragma diag_default = 550, 111
+#endif
 
-/* Set EICTn to Detection by level, EITBn to Table reference method. */
-    #define PEn_EIC1_TAB_REF          ( 0x8000 )
-
-/* Base address of IPIR registers (Channel 1). */
-    #define portIPI1ENS_REGISTER      ( *( ( volatile uint32_t * ) 0xfffb9020UL ) )
-    #define portIPI1FCLRS_REGISTER    ( *( ( volatile uint32_t * ) 0xfffb9028UL ) )
-
-/* Clear interrupt requests received from other PEn. */
-    #define IPI1FCLRS_CLEAR           ( 0x0F )
-
-/* Macro value of PEn. */
-    #define CORE_PE0                  ( BaseType_t ) ( 0 )
-    #define CORE_PE1                  ( BaseType_t ) ( 1 )
-    #define CORE_PE2                  ( BaseType_t ) ( 2 )
-
-/* IPIR notification values per Core. */
-    #define IPIR_PE0_NOTIFY_IN_SMP    ( 0x06 )
-    #define IPIR_PE1_NOTIFY_IN_SMP    ( 0x05 )
-    #define IPIR_PE2_NOTIFY_IN_SMP    ( 0x03 )
-#endif /* End of #if (configNUMBER_OF_CORES > 1) */
-
+/* Peripheral guard registers. */
 #if defined( PBG11H1 )
-    #undef  PBG11H1
+    #undef PBG11H1
     #define PBG11H1    ( 0xFF8B1600UL )
 #endif
 
 #if defined( PBG50 )
-    #undef  PBG50
+    #undef PBG50
     #define PBG50    ( 0xFFC7A300UL )
 #endif
 
 #if defined( PBG51 )
-    #undef  PBG51
+    #undef PBG51
     #define PBG51    ( 0xFFC7A400UL )
 #endif
 
-/* PBGnPROT0_m */
-#define PBG11PROT0( m )    ( *( volatile uint32 * ) ( PBG11H1 + m * 0x08UL ) )
-#define PBG51PROT0( m )    ( *( volatile uint32 * ) ( PBG51 + m * 0x08UL ) )
-#define PBG50PROT0( m )    ( *( volatile uint32 * ) ( PBG50 + m * 0x08UL ) )
+/* PBGnPROT0_m. */
+#define PBG11PROT0( m )    ( *( volatile uint32_t * ) ( PBG11H1 + m * 0x08UL ) )
+#define PBG51PROT0( m )    ( *( volatile uint32_t * ) ( PBG51 + m * 0x08UL ) )
+#define PBG50PROT0( m )    ( *( volatile uint32_t * ) ( PBG50 + m * 0x08UL ) )
 
+/* Write protection of the standby controller registers. */
 #define DISABLE_WRITE_KEY_CODE    ( 0xA5A5A500UL )
 #define ENABLE_WRITE_KEY_CODE     ( 0xA5A5A501UL )
-#define MSRKCPROT                 ( *( ( volatile uint32 * ) 0xFF981710UL ) )
-#define MSR_OSTM                  ( *( ( volatile uint32 * ) 0xFF981180UL ) )
+#define MSRKCPROT                 ( *( ( volatile uint32_t * ) 0xFF981710UL ) )
+#define MSR_OSTM                  ( *( ( volatile uint32_t * ) 0xFF981180UL ) )
 
-/* Protection key codes */
+/* PE Guard base addresses (PE0 and PE1 in Cluster 0, PE2 in Cluster 1). */
 #if defined( GUARD_PE0CL0 )
-    #undef  GUARD_PE0CL0
+    #undef GUARD_PE0CL0
     #define GUARD_PE0CL0    ( 0xFFC6C000UL )
 #endif
 
 #if defined( GUARD_PE1CL0 )
-    #undef  GUARD_PE1CL0
+    #undef GUARD_PE1CL0
     #define GUARD_PE1CL0    ( 0xFFC6C100UL )
 #endif
 
 #if defined( GUARD_PE2CL1 )
-    #undef  GUARD_PE2CL1
+    #undef GUARD_PE2CL1
     #define GUARD_PE2CL1    ( 0xFFC6C200UL )
 #endif
 
-#define PEGKCPROT_PE0       ( *( ( volatile uint32 * ) GUARD_PE0CL0 ) )
-#define PEGKCPROT_PE1       ( *( ( volatile uint32 * ) GUARD_PE1CL0 ) )
-#define PEGKCPROT_PE2       ( *( ( volatile uint32 * ) GUARD_PE2CL1 ) )
+/* PE Guard write unlock register. */
+#define PEGKCPROT_PE0    ( *( ( volatile uint32_t * ) GUARD_PE0CL0 ) )
+#define PEGKCPROT_PE1    ( *( ( volatile uint32_t * ) GUARD_PE1CL0 ) )
+#define PEGKCPROT_PE2    ( *( ( volatile uint32_t * ) GUARD_PE2CL1 ) )
 
-#define PEGPROT0( m )    ( *( volatile uint32 * ) ( GUARD_PE0CL0 + 0x40UL + m * 0x10UL ) )
-#define PEGPROT1( m )    ( *( volatile uint32 * ) ( GUARD_PE1CL0 + 0x40UL + m * 0x10UL ) )
-#define PEGPROT2( m )    ( *( volatile uint32 * ) ( GUARD_PE2CL1 + 0x40UL + m * 0x10UL ) )
+/* PE Guard protection setting of channel m. */
+#define PEGPROT0( m )    ( *( volatile uint32_t * ) ( GUARD_PE0CL0 + 0x40UL + m * 0x10UL ) )
+#define PEGPROT1( m )    ( *( volatile uint32_t * ) ( GUARD_PE1CL0 + 0x40UL + m * 0x10UL ) )
+#define PEGPROT2( m )    ( *( volatile uint32_t * ) ( GUARD_PE2CL1 + 0x40UL + m * 0x10UL ) )
 
 /* Enable MSR for OSTM. */
-#define MSR_OSTM_ENABLE    ( 0xFFFFFFC0UL )
+#define MSR_OSTM_ENABLE                  ( 0xFFFFFFC0UL )
+
+/* Number of entries of the interrupt vector tables. */
+#define RTOS_VECTOR_TABLE_MAX_ENTRIES    ( 1024 )
+
+/*-----------------------------------------------------------*/
+
+/* Type of an entry of the interrupt vector tables. */
+typedef void (* int_vector_t)( void );
 
 /* Transmission completion flag for UART0. */
 uint32_t uart0_tx_completed_flag = 0U;
 
-/***********************************************************************************************************************
- * Typedef definitions
- **********************************************************************************************************************/
-typedef void (* int_vector_t)( void );
-typedef unsigned long uint32; /* 0 .. 4294967295 */
+/*-----------------------------------------------------------*/
 
-/***********************************************************************************************************************
- * Private function prototypes
- **********************************************************************************************************************/
-void main( void );
-void Guard_Init( void );
-extern void vPortTickISR( void );
-extern void r_Config_UART0_interrupt_send( void );
-void r_Config_UART0_callback_sendend( void );
+/* Entry points of the PEn, called from the startup code. */
+int main( void );
 
 #if ( configNUMBER_OF_CORES > 1 )
     void main_PE1( void );
+#endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+
+#if ( configNUMBER_OF_CORES > 2 )
     void main_PE2( void );
+#endif /* End of #if ( configNUMBER_OF_CORES > 2 ) */
 
-    extern void vPortIPIHander( void );
-    void vPortIPIRInit( void );
-    void setup_PE0_EIC1();
-    void setup_PE1_EIC1();
-    void setup_PE2_EIC1();
-#endif /* End of #if (configNUMBER_OF_CORES > 1) */
+/* Interrupt handlers of the port and of the UART driver. */
+extern void vPortTickISR( void );
+extern void r_Config_UART0_interrupt_send( void );
 
-/***********************************************************************************************************************
- * Vector Table Configuration
- **********************************************************************************************************************/
-/* Interrupt vector table for PE0. Mapping into the memory section ".inttable_PE0". */
+#if ( configNUMBER_OF_CORES > 1 )
+    extern void vPortIPIHandler( void );
+#endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+
+/* System call table of the port. */
+extern void vPortSetSCBTable( void );
+
+#if ( configNUMBER_OF_CORES > 1 )
+
+/*
+ * Inter-processor interrupt (IPIR channel 1) of the port:
+ *   Each function configures the PE calling the function, when the PE takes part in SMP scheduling (configCORE_ID_MASK).
+ */
+    extern void vPortSetupEIC1( void ); /* EIC1: Direct vector method, interrupt enabled, highest priority. */
+    extern void vPortEIC1( void );      /* IPI1: Clear the flags, enable the requests from the other PEn. */
+#endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+
+/* Callback of the UART driver. */
+void r_Config_UART0_callback_sendend( void );
+
+/* Setup the peripheral guard. */
+static void prvGuardInit( void );
+
+/*-----------------------------------------------------------*/
+
+/*
+ * Interrupt vector table for PE0 (INTBP of PE0).
+ * Mapping into the memory section ".inttable_PE0".
+ */
 #pragma section const ".inttable_PE0"
 const int_vector_t g_vector_table_PE0[ RTOS_VECTOR_TABLE_MAX_ENTRIES ] =
 {
     #if ( configNUMBER_OF_CORES > 1 )
-        [ 1 ] = vPortIPIHander,              /* Internal processor interrupt 1 */
-    #endif /* End of #if (configNUMBER_OF_CORES > 1) */
-    [ 360 ] = vPortTickISR,                  /* INTOSTM0TINT (OSTM0 interrupt) */
-    [ 621 ] = r_Config_UART0_interrupt_send, /* EIC621: INTRLIN30UR0 (RLIN30 transmit interrupt) */
+        [ 1 ] = vPortIPIHandler,             /* Internal processor interrupt 1. */
+    #endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+    [ 360 ] = vPortTickISR,                  /* INTOSTM0TINT (OSTM0 interrupt). */
+    [ 621 ] = r_Config_UART0_interrupt_send, /* EIC621: INTRLIN30UR0 (RLIN30 transmit interrupt). */
 };
 
 #if ( configNUMBER_OF_CORES > 1 )
-    /* Interrupt vector table for PE1. Mapping into the memory section ".inttable_PE1". */
+
+/*
+ * Interrupt vector table for PE1 (INTBP of PE1).
+ * Mapping into the memory section ".inttable_PE1".
+ */
     #pragma section const ".inttable_PE1"
     const int_vector_t g_vector_table_PE1[ RTOS_VECTOR_TABLE_MAX_ENTRIES ] =
     {
-        [ 1 ] = vPortIPIHander,            /* Internal processor interrupt 1 */
+        [ 1 ] = vPortIPIHandler, /* Internal processor interrupt 1. */
     };
+#endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
 
-/* Interrupt vector table for PE2. Mapping into the memory section ".inttable_PE2". */
+#if ( configNUMBER_OF_CORES > 2 )
+
+/*
+ * Interrupt vector table for PE2 (INTBP of PE2).
+ * Mapping into the memory section ".inttable_PE2".
+ */
     #pragma section const ".inttable_PE2"
     const int_vector_t g_vector_table_PE2[ RTOS_VECTOR_TABLE_MAX_ENTRIES ] =
     {
-        [ 1 ] = vPortIPIHander,            /* Internal processor interrupt 1 */
+        [ 1 ] = vPortIPIHandler, /* Internal processor interrupt 1. */
     };
-#endif /* End of #if (configNUMBER_OF_CORES > 1) */
+#endif /* End of #if ( configNUMBER_OF_CORES > 2 ) */
 
 #pragma section default
 
-/***********************************************************************************************************************
- * Callback function
- **********************************************************************************************************************/
+/*-----------------------------------------------------------*/
+
+/* main function of PE0. */
+int main( void )
+{
+    /*
+     * The port uses the SYSCALL instruction to yield and to start the scheduler: set the system call table of the
+     * port on this PE before the scheduler starts.
+     */
+    vPortSetSCBTable();
+
+    prvGuardInit();
+
+    #if ( configNUMBER_OF_CORES > 1 )
+        /* Set up the IPIR interrupt (EIC1) of PE0. */
+        vPortSetupEIC1();
+
+        /* Configure the IPIR interrupt of PE0 to receive the requests from the other PEn. */
+        vPortEIC1();
+    #endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+
+    /* Init uart peripheral. */
+    R_Config_UART0_Create();
+
+    /* Start uart peripheral. */
+    R_Config_UART0_Start();
+
+    /* Test runner. */
+    vStartTests();
+
+    return 0;
+}
+
+/*-----------------------------------------------------------*/
+
+#if ( configNUMBER_OF_CORES > 1 )
+    /* main function of PE1. */
+    void main_PE1( void )
+    {
+        /*
+         * Set the system call table of the port on this PE (SCBP, SCCFG) before the scheduler starts on it. The
+         * table is shared by the PEs and is also written by PE0 in main(), after the C runtime initialization.
+         */
+        vPortSetSCBTable();
+
+        /* Set up the IPIR interrupt (EIC1) of PE1. */
+        vPortSetupEIC1();
+
+        /* Configure the IPIR interrupt of PE1 to receive the requests from the other PEn. */
+        vPortEIC1();
+
+        /* Enable the interrupts of the PE: PSW.ID is 1 after reset. */
+        EI();
+
+        /* Do nothing: Wait for the request of PE0 to start the first task on PE1. */
+        while( 1 )
+        {
+        }
+    }
+#endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+
+/*-----------------------------------------------------------*/
+
+#if ( configNUMBER_OF_CORES > 2 )
+    /* main function of PE2. */
+    void main_PE2( void )
+    {
+        /*
+         * Set the system call table of the port on this PE (SCBP, SCCFG) before the scheduler starts on it. The
+         * table is shared by the PEs and is also written by PE0 in main(), after the C runtime initialization.
+         */
+        vPortSetSCBTable();
+
+        /* Set up the IPIR interrupt (EIC1) of PE2. */
+        vPortSetupEIC1();
+
+        /* Configure the IPIR interrupt of PE2 to receive the requests from the other PEn. */
+        vPortEIC1();
+
+        /* Enable the interrupts of the PE: PSW.ID is 1 after reset. */
+        EI();
+
+        /* Do nothing: Wait for the request of PE0 to start the first task on PE2. */
+        while( 1 )
+        {
+        }
+    }
+#endif /* End of #if ( configNUMBER_OF_CORES > 2 ) */
+
+/*-----------------------------------------------------------*/
+
 /* UART0 transmit complete callback function. */
 void r_Config_UART0_callback_sendend( void )
 {
-    /* Start user code for r_Config_UART0_callback_sendend. Do not edit comment generated here. */
-    /* End user code. Do not edit comment generated here. */
+    /* Start user code for r_Config_UART0_callback_sendend. */
     uart0_tx_completed_flag = 1U;
 }
 
-/***********************************************************************************************************************
- * Internal functions
- **********************************************************************************************************************/
+/*-----------------------------------------------------------*/
+
 /* Setup peripheral guard to enable Read/Write. */
-void Guard_Init( void )
+static void prvGuardInit( void )
 {
     /* Release the write protection of Stndby controller register. */
     MSRKCPROT = ENABLE_WRITE_KEY_CODE;
@@ -191,133 +322,4 @@ void Guard_Init( void )
     MSRKCPROT = DISABLE_WRITE_KEY_CODE;
 }
 
-#if ( configNUMBER_OF_CORES > 1 )
-/* Initializes Inter-Processor Interrupt (IPI) settings based on the current Core ID. */
-    void vPortIPIRInit( void )
-    {
-        /* Determine the IPI register based on the target core ID. */
-        if( CORE_PE0 == xPortGET_CORE_ID() )
-        {
-            /* Clear Request Flag and Enable receive interrupt from Transmit PE1, PE2. */
-            portIPI1FCLRS_REGISTER = IPI1FCLRS_CLEAR;
-            portIPI1ENS_REGISTER = IPIR_PE0_NOTIFY_IN_SMP;
-        }
-        else if( CORE_PE1 == xPortGET_CORE_ID() )
-        {
-            /* Clear Request Flag and Enable receive interrupt from Transmit PE0, PE2. */
-            portIPI1FCLRS_REGISTER = IPI1FCLRS_CLEAR;
-            portIPI1ENS_REGISTER = IPIR_PE1_NOTIFY_IN_SMP;
-        }
-        else if( CORE_PE2 == xPortGET_CORE_ID() )
-        {
-            /* Clear Request Flag and Enable receive interrupt from Transmit PE0, PE1. */
-            portIPI1FCLRS_REGISTER = IPI1FCLRS_CLEAR;
-            portIPI1ENS_REGISTER = IPIR_PE2_NOTIFY_IN_SMP;
-        }
-        else
-        {
-            /* Do nothing. */
-        }
-    }
-
-/* Setup the Interrupt Vector EIC1 for PE0. */
-    void setup_PE0_EIC1( void )
-    {
-        volatile uint16_t * pPE0EIC1RegAddr;
-
-        pPE0EIC1RegAddr = ( volatile uint16_t * ) PE0EIC1;
-
-        /* Enable Interrupt by setting Interrupt Mask. */
-        /* Direct Vector Method is configured by EBASE.DV */
-        *pPE0EIC1RegAddr = PEn_EIC1_TAB_REF;
-    }
-
-/* Setup the Interrupt Vector EIC1 for PE1. */
-    void setup_PE1_EIC1( void )
-    {
-        volatile uint16_t * pPE1EIC1RegAddr;
-
-        pPE1EIC1RegAddr = ( volatile uint16_t * ) PE1EIC1;
-
-        /* Enable Interrupt by setting Interrupt Mask. */
-        /* Direct Vector Method is configured by EBASE.DV */
-        *pPE1EIC1RegAddr = PEn_EIC1_TAB_REF;
-    }
-
-/* Setup the Interrupt Vector EIC1 for PE2. */
-    void setup_PE2_EIC1( void )
-    {
-        volatile uint16_t * pPE2EIC1RegAddr;
-
-        pPE2EIC1RegAddr = ( volatile uint16_t * ) PE2EIC1;
-
-        /* Enable Interrupt by setting Interrupt Mask. */
-        /* Direct Vector Method is configured by EBASE.DV */
-        *pPE2EIC1RegAddr = PEn_EIC1_TAB_REF;
-    }
-#endif /* End of #if (configNUMBER_OF_CORES > 1) */
-
-/***********************************************************************************************************************
- * Main functions
- **********************************************************************************************************************/
-/* main function of PE0. */
-void main( void )
-{
-    Guard_Init();
-
-    #if ( configNUMBER_OF_CORES > 1 )
-        /* Setup interrupt of EIC1 for PE0. */
-        setup_PE0_EIC1();
-
-        /* Configure interrupt for IPIR interrupt in secondary core to receive request from primary core.
-         * Primary core is the core which start scheduler. */
-        vPortIPIRInit();
-    #endif /* End of #if (configNUMBER_OF_CORES > 1) */
-
-    /* Init uart peripheral */
-    R_Config_UART0_Create();
-
-    /* Start uart peripheral */
-    R_Config_UART0_Start();
-
-    /* Test runner */
-    vStartTests();
-}
-
-#if ( configNUMBER_OF_CORES > 1 )
-/* main function of PE1. */
-    void main_PE1( void )
-    {
-        setup_PE1_EIC1();
-
-        /* Configure interrupt for IPIR interrupt in secondary core to receive request from primary core.
-         * Primary core is the core which start scheduler. */
-        vPortIPIRInit();
-
-        /* The interrupt may be disabled by default. Just enable it. */
-        __EI();
-
-        /* Do nothing. Loop to keep PE1 run. */
-        while( 1 )
-        {
-        }
-    }
-
-/* main function of PE2. */
-    void main_PE2( void )
-    {
-        setup_PE2_EIC1();
-
-        /* Configure interrupt for IPIR interrupt in secondary core to receive request from primary core.
-         * Primary core is the core which start scheduler. */
-        vPortIPIRInit();
-
-        /* The interrupt may be disabled by default. Just enable it. */
-        __EI();
-
-        /* Do nothing. Loop to keep PE2 run. */
-        while( 1 )
-        {
-        }
-    }
-#endif /* End of #if (configNUMBER_OF_CORES > 1) */
+/*-----------------------------------------------------------*/

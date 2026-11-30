@@ -3,344 +3,154 @@
 ;-------------------------------------------------------------------------------
 ;-- Environment:
 ;--              Device:         U2A8
-;--              IDE:            CCRH V2.06.00 or later
+;--              IDE:            CS+ for CC, CC-RH V2.08.00 or later
+;-------------------------------------------------------------------------------
+;-- Startup of PEn (n > 0): stack,
+;-- exception table of PEn and jump to main_PEn().
+;--
+;-- PE0 starts PEn after the C runtime initialization (startup_PE0.asm):
+;--   PEn does not initialize the RAM areas again.
 ;-------------------------------------------------------------------------------
 
 ;-------------------------------------------------------------------------------
-;-------------  Selection of external interrupt service handler
-;-------------  User modifiable section
-;-------------  Please uncomment the required interrupt service handler
+;-------------  Macro
 ;-------------------------------------------------------------------------------
+    ; Read PE1_USED from memory_regions.inc.
+$include "memory_regions.inc"
+
+    ; PSW.CU0-2 and PSW.EBV.
+CUx_EBV         .set 0x00078000
+    ; EBASE.DV and EBASE.RINT.
+EBASE_DV_RINT   .set 0x00000003
+STACKSIZE       .set 0x1000
 
 ;-------------------------------------------------------------------------------
-;-------------  ASM macros
+;-------------  Public / external symbols
 ;-------------------------------------------------------------------------------
-  CUx_EBV .set 0x00078000
-  ;PE1_USED     .set 1
-  ;PE2_USED     .set 0
-  ;PE3_USED     .set 0
+    .public _RESET_PEn
+
+    .extern _RESET
+    .extern __unused_isr
+    .extern _vTRAP0_Handler
+    .extern _vIrq_Handler
+
+$if (PE1_USED == 1)
+    .public _PE1_stacktop
+    .public __ex_entry_PE1
+    .extern _g_vector_table_PE1
+    .extern _main_PE1
 
 ;-------------------------------------------------------------------------------
-;------------- Public function delaration
+;  System stack of PE1 (Local RAM CPU1)
+;  It is also the interrupt stack of PE1 (configPORT_ISR_STACK_TOPS).
 ;-------------------------------------------------------------------------------
-  .extern __unused_isr
-  .extern _SYNC_PE0
-  .extern _exit
-
-$ifdef PE1_USED
-  .public _PE1_stacktop
-$endif
-
-$ifdef PE2_USED
-  .public _PE2_stacktop
-$endif
-
-;-----------------------------------------------------------------------------
-;  system stack
-;-----------------------------------------------------------------------------
-$ifdef PE1_USED
-STACKSIZE  .set  0x1000
-  .section ".stack_pe1.bss", bss
-  .align 4
-  .ds  (STACKSIZE)
-  .align 4
+    .section ".stack_pe1.bss", bss
+    .align  8
+    .ds     (STACKSIZE)
+    .align  8
 _PE1_stacktop:
 $endif
 
-$ifdef PE2_USED
-STACKSIZE  .set  0x1000
-  .section ".stack_pe2.bss", bss
-  .align 4
-  .ds  (STACKSIZE)
-  .align 4
-_PE2_stacktop:
-$endif
-
-;_stacktop:
-;-----------------------------------------------------------------------------
-;  section initialize table
-;-----------------------------------------------------------------------------
-  .section ".INIT_DSEC.const", const
-  .align 4
-  .dw  #__s.data,  #__e.data,  #__s.data.R
-
-  .section ".INIT_BSEC.const", const
-  .align 4
-  .dw  #__s.bss,  #__e.bss
-
-;-----------------------------------------------------------------------------
-;  startup
-;-----------------------------------------------------------------------------
-  .section "STARTUP_CODE_PEn", text
-  .align 4
-  .public  _RESET_PEn
-
+;-------------------------------------------------------------------------------
+;  Startup
+;-------------------------------------------------------------------------------
+    .section "STARTUP_CODE_PEn", text
+    .align  4
 _RESET_PEn:
-  ;-- Initialization of the stack pointer
-  ;mov  #_stacktop, sp    ;  set sp register
-
-  ;-- Initialization of the global pointer
-  mov  #__gp_data, gp    ;  set gp register
-
-  ;-- Initialization of the ep register
-  mov  #__ep_data, ep    ;  set ep register
-
-  ;-- Initialization of the RAM areas
-  mov  #__s.INIT_DSEC.const, r6
-  mov  #__e.INIT_DSEC.const, r7
-  mov  #__s.INIT_BSEC.const, r8
-  mov  #__e.INIT_BSEC.const, r9
-  jarl32  __INITSCT_RH, lp  ;  call in library function
+    ;-- Initialization of the global and element pointers
+    mov     #__gp_data, gp
+    mov     #__ep_data, ep
 
 ;-------------  PEn Initialization
-  stsr    0, r10, 2               ; get PEID.PEID
-$ifdef PE1_USED
-  cmp     1, r10
-  bz      __PE1
+    stsr    0, r10, 2                   ; PEID.PEID
+
+$if (PE1_USED == 1)
+    cmp     1, r10
+    bz      __PE1
 $endif
 
-$ifdef PE2_USED
-  cmp     2, r10
-  bz      __PE2
-$endif
+    ; Not used PE: wait.
+__PEx:
+    snooze
+    br      __PEx
 
-$ifdef PE2_USED
-__PE2:
-    ;-- Initialization of the interrupt base pointer
-    .extern _g_vector_table_PE2
-    mov    #_g_vector_table_PE2, r10
-    ldsr  r10, 4, 1 ; INTBP
-
-    mov  #_PE2_stacktop, sp    ;  set sp register
-    mov  #__sex_entry_PE2, r10  ;-- First set EBASE register address
-    jr32 __DONE
-$endif
-
-$ifdef PE1_USED
+$if (PE1_USED == 1)
 __PE1:
     ;-- Initialization of the interrupt base pointer
-    .extern _g_vector_table_PE1
-    mov    #_g_vector_table_PE1, r10
-    ldsr  r10, 4, 1 ; INTBP
+    mov     #_g_vector_table_PE1, r10
+    ldsr    r10, 4, 1                   ; INTBP
 
-    mov  #_PE1_stacktop, sp    ;  set sp register
-    mov  #__sex_entry_PE1, r10  ;-- First set EBASE register address
-    jr32 __DONE
+    mov     #_PE1_stacktop, sp          ; Set the stack pointer
+    mov     #__ex_entry_PE1, r10        ; EBASE register address
+    mov     #_main_PE1, r12             ; Entry point of PE1
 $endif
 
 __DONE:
-  ;-- Set RINT bit for direct vector interupt and
-  ;-- And Set RINT bit for reducing interrupt processing
-  mov   0x0000003, r11        ; DV, RINT bit
-  or    r11, r10
-  ldsr  r10, 3, 1 ; EBASE
-  synci
+    ;-- Set the EBASE register address,
+    ;-- with the DV bit (direct vector) and RINT bit (reduced interrupt handling).
+    mov     EBASE_DV_RINT, r11
+    or      r11, r10
+    ldsr    r10, 3, 1                   ; EBASE
+    synci
 
-  ;-- Then set 1 to PSW.EBV -> RBASE!=EBASE
-  ;-- Then set 1 to PSW.CU0 and CU1
-  stsr  5, r10, 0 ; PSW
-  mov   CUx_EBV, r11 ; CUx_EBV
-  or    r11, r10
-  ldsr  r10, 5, 0 ; PSW
-  synci
+    ;-- Set 1 to PSW.EBV -> RBASE != EBASE
+    ;-- Set 1 to PSW.CU0, CU1 and CU2
+    stsr    5, r10, 0                   ; PSW
+    mov     CUx_EBV, r11
+    or      r11, r10
+    ldsr    r10, 5, 0                   ; PSW
+    synci
 
-  ;-- Jump to the initialisation functions of the library
-  ;-- and from there to main()
-  ; set various flags to PSW via FEPSW
-  stsr  5, r10, 0    ; r10 <- PSW
-  ldsr  r10, 3, 0    ; FEPSW <- r10
-  mov  #_exit, lp    ; lp <- #_exit
+    ;-- Jump to main_PEn() through FERET, with the current PSW.
+    stsr    5, r10, 0                   ; r10 <- PSW
+    ldsr    r10, 3, 0                   ; FEPSW <- r10
+    mov     #__exit_PEn, lp             ; lp <- __exit_PEn
+    ldsr    r12, 2, 0                   ; FEPC <- main_PEn
+    feret
 
-;-----------------------------------------------
-; jump to entry point of each PE main function
-;-----------------------------------------------
+__exit_PEn:
+    br      __exit_PEn                  ; End of program
 
-stsr    0, r10, 2               ; get PEID
-$ifdef PE1_USED
-    cmp     1, r10
-    bz      _INIT_PE1           ; if PEID is 1
-$endif
-
-$ifdef PE2_USED
-    cmp     2, r10
-    bz      _INIT_PE2           ; if PEID is 2
-$endif
-
-_exit:
-  br  _exit      ;  end of program
-
-_loop:
-  br    _loop
-
-$ifdef PE1_USED
-_INIT_PE1:
-  mov  #_main_PE1, r10
-  ldsr  r10, 2, 0    ; FEPC <- #_main
-  ; apply PSW and PC to start user mode
-  feret
-  br  _exit
-$endif
-
-$ifdef PE2_USED
-_INIT_PE2:
-  mov  #_main_PE2, r10
-  ldsr  r10, 2, 0    ; FEPC <- #_main
-  ; apply PSW and PC to start user mode
-  feret
-  br  _exit
-$endif
-
-  ldsr  r10, 2, 0    ; FEPC <- #_main
-  ; apply PSW and PC to start user mode
-  feret
-
-
+$if (PE1_USED == 1)
 ;-------------------------------------------------------------------------------
-;-------------  Start Section for exception table
-;PE1
-$ifdef PE1_USED
-.section "ex_entry_PE1", const
-.public __ex_entry_PE1
-.align 4
-
+;  Exception table of PE1 (EBASE, 512-byte aligned)
 ;-------------------------------------------------------------------------------
+    .section "ex_entry_PE1", const
+    .align  512
 __ex_entry_PE1:
-;----RESET
-    .offset 0x0000
-    jr _RESET
+    jr      _RESET                      ; 0x0000 RESET
+    .align  16
+    jr      __unused_isr                ; 0x0010 SYSERR
+    .align  16
+    jr      __unused_isr                ; 0x0020 (R.F.U.)
+    .align  16
+    jr      __unused_isr                ; 0x0030 FETRAP
+    .align  16
+    jr      _vTRAP0_Handler             ; 0x0040 TRAP0
+    .align  16
+    jr      __unused_isr                ; 0x0050 TRAP1
+    .align  16
+    jr      __unused_isr                ; 0x0060 RIEX
+    .align  16
+    jr      __unused_isr                ; 0x0070 FPP/FPI
+    .align  16
+    jr      __unused_isr                ; 0x0080 UCPOP
+    .align  16
+    jr      __unused_isr                ; 0x0090 MIP/MDP
+    .align  16
+    jr      __unused_isr                ; 0x00A0 PIE
+    .align  16
+    jr      __unused_isr                ; 0x00B0 (R.F.U.)
+    .align  16
+    jr      __unused_isr                ; 0x00C0 MAE
+    .align  16
+    jr      __unused_isr                ; 0x00D0 (R.F.U.)
+    .align  16
+    jr      __unused_isr                ; 0x00E0 FENMI
+    .align  16
+    jr      __unused_isr                ; 0x00F0 FEINT
+    .align  16
+    jr      _vIrq_Handler               ; 0x0100 EIINTn: EBASE.RINT = 1, all
+                                        ;        interrupts are handled here
+$endif
 
-;----SYSERR
-    .offset 0x0010
-    jr __unused_isr
-
-;----FETRAP
-    .offset 0x0030
-    jr __unused_isr
-
-;----TRAP0
-    .offset 0x0040
-    .extern _vTRAP0_Handler
-    jr _vTRAP0_Handler
-
-;----TRAP1
-    .offset 0x0050
-    jr __unused_isr
-
-;----RIEX
-    .offset 0x0060
-    jr __unused_isr
-
-;----UCPOP
-    .offset 0x0080
-    .extern _UCPOP_PE1
-    jr __unused_isr
-
-;----MIP_MDP
-    .offset 0x0090
-    jr __unused_isr
-
-;----PIE
-    .offset 0x00a0
-    jr __unused_isr
-
-;----MAE_MAEX
-    .offset 0x00c0
-    ;.extern _MAE_MAEX_PE1
-    jr __unused_isr
-
-;----FENMI
-    .offset 0x00e0
-    jr __unused_isr
-
-;----FEINT
-    .offset 0x00f0
-    jr __unused_isr
-
-;----EIINTn priority_0
-;----EBASE.RINT is 1, all interrupts are handled at this entry
-    .offset 0x0100
-    .extern _vIrq_Handler
-    jr _vIrq_Handler
-
-$endif ;end PE1
-
-; PE2
-$ifdef PE2_USED
-.section "ex_entry_PE2", const
-.public __ex_entry_PE2
-.align 4
-
-;-------------------------------------------------------------------------------
-__ex_entry_PE2:
-;----RESET
-    .offset 0x0000
-    jr _RESET
-
-;----SYSERR
-    .offset 0x0010
-    jr __unused_isr
-
-;----FETRAP
-    .offset 0x0030
-    jr __unused_isr
-
-;----TRAP0
-    .offset 0x0040
-    .extern _vTRAP0_Handler
-    jr _vTRAP0_Handler
-
-;----TRAP1
-    .offset 0x0050
-    jr __unused_isr
-
-;----RIEX
-    .offset 0x0060
-    jr __unused_isr
-
-;----UCPOP
-    .offset 0x0080
-    jr __unused_isr
-
-;----MIP_MDP
-    .offset 0x0090
-    jr __unused_isr
-
-;----PIE
-    .offset 0x00a0
-    jr __unused_isr
-
-;----MAE_MAEX
-    .offset 0x00c0
-    jr __unused_isr
-
-;----FENMI
-    .offset 0x00e0
-    jr __unused_isr
-
-;----FEINT
-    .offset 0x00f0
-    jr __unused_isr
-
-;----EIINTn priority_0
-;----EBASE.RINT is 1, all interrupts are handled at this entry
-    .offset 0x0100
-    .extern _vIrq_Handler
-    jr _vIrq_Handler
-
-$endif ;end PE2
-
-
-;-------------  End of exception table
-;-----------------------------------------------------------------------------
-
-;-----------------------------------------------------------------------------
-;   dummy section
-;-----------------------------------------------------------------------------
-    .section ".data", data
-.L.dummy.data:
-    .section ".bss", bss
-.L.dummy.bss:
-    .section ".const", const
-.L.dummy.const:
-    .section ".text", text
-.L.dummy.text:

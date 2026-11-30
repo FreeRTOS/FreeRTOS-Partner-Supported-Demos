@@ -1,0 +1,204 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<MicomToolCommonProjectFile Version="1.00">
+  <CreatorType Name="CubeSuite+" Version="V8.16.00  [19 Jun 2026]" />
+  <Placeholders>
+    <PlaceholderPrefix>%</PlaceholderPrefix>
+    <PlaceholderPostfix>%</PlaceholderPostfix>
+  </Placeholders>
+  <Project Name="U2C8_FreeRTOS_port" Type="Application">
+    <Files>
+      <Category Name="..\..\..\..\..\Source">
+        <Path>..\..\..\..\..\Source\croutine.c</Path>
+        <Path>..\..\..\..\..\Source\event_groups.c</Path>
+        <Category Name="examples">
+          <Category Name="cmake_example">
+            <Path>..\..\..\..\..\Source\examples\cmake_example\main.c</Path>
+          </Category>
+          <Category Name="coverity">
+            <Path>..\..\..\..\..\Source\examples\coverity\coverity_misra.config</Path>
+            <Path>..\..\..\..\..\Source\examples\coverity\FreeRTOSConfig.h</Path>
+          </Category>
+          <Category Name="template_configuration">
+            <Path>..\..\..\..\..\Source\examples\template_configuration\FreeRTOSConfig.h</Path>
+          </Category>
+        </Category>
+        <Category Name="include">
+          <Path>..\..\..\..\..\Source\include\atomic.h</Path>
+          <Path>..\..\..\..\..\Source\include\croutine.h</Path>
+          <Path>..\..\..\..\..\Source\include\deprecated_definitions.h</Path>
+          <Path>..\..\..\..\..\Source\include\event_groups.h</Path>
+          <Path>..\..\..\..\..\Source\include\FreeRTOS.h</Path>
+          <Path>..\..\..\..\..\Source\include\list.h</Path>
+          <Path>..\..\..\..\..\Source\include\message_buffer.h</Path>
+          <Path>..\..\..\..\..\Source\include\mpu_prototypes.h</Path>
+          <Path>..\..\..\..\..\Source\include\mpu_syscall_numbers.h</Path>
+          <Path>..\..\..\..\..\Source\include\mpu_wrappers.h</Path>
+          <Path>..\..\..\..\..\Source\include\newlib-freertos.h</Path>
+          <Path>..\..\..\..\..\Source\include\picolibc-freertos.h</Path>
+          <Path>..\..\..\..\..\Source\include\portable.h</Path>
+          <Path>..\..\..\..\..\Source\include\projdefs.h</Path>
+          <Path>..\..\..\..\..\Source\include\queue.h</Path>
+          <Path>..\..\..\..\..\Source\include\semphr.h</Path>
+          <Path>..\..\..\..\..\Source\include\StackMacros.h</Path>
+          <Path>..\..\..\..\..\Source\include\stack_macros.h</Path>
+          <Path>..\..\..\..\..\Source\include\stream_buffer.h</Path>
+          <Path>..\..\..\..\..\Source\include\task.h</Path>
+          <Path>..\..\..\..\..\Source\include\timers.h</Path>
+        </Category>
+        <Path>..\..\..\..\..\Source\list.c</Path>
+        <Category Name="portable">
+          <Category Name="Common">
+            <Path>..\..\..\..\..\Source\portable\Common\mpu_wrappers.c</Path>
+            <Path>..\..\..\..\..\Source\portable\Common\mpu_wrappers_v2.c</Path>
+          </Category>
+          <Category Name="MemMang">
+            <Path>..\..\..\..\..\Source\portable\MemMang\heap_1.c</Path>
+            <Path>..\..\..\..\..\Source\portable\MemMang\heap_2.c</Path>
+            <Path>..\..\..\..\..\Source\portable\MemMang\heap_3.c</Path>
+            <Path>..\..\..\..\..\Source\portable\MemMang\heap_4.c</Path>
+            <Path>..\..\..\..\..\Source\portable\MemMang\heap_5.c</Path>
+          </Category>
+          <Category Name="template">
+            <Path>..\..\..\..\..\Source\portable\template\port.c</Path>
+            <Path>..\..\..\..\..\Source\portable\template\portmacro.h</Path>
+          </Category>
+        </Category>
+        <Path>..\..\..\..\..\Source\queue.c</Path>
+        <Path>..\..\..\..\..\Source\stream_buffer.c</Path>
+        <Path>..\..\..\..\..\Source\tasks.c</Path>
+        <Path>..\..\..\..\..\Source\timers.c</Path>
+      </Category>
+      <Category Name="..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x">
+        <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\port.c</Path>
+        <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\portasm.s</Path>
+        <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\portmacro.h</Path>
+        <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\mpu_wrappers_v2_asm.c</Path>
+      </Category>
+      <Category Name="src">
+        <Path>src\main0.c</Path>
+        <Path>src\mpu_demo.c</Path>
+        <Path>src\mpu_demo.h</Path>
+        <Path>src\mpu_probes.asm</Path>
+      </Category>
+      <Category Name="startup">
+        <Path>startup\coldreset.asm</Path>
+        <Path>startup\startup_PE0.asm</Path>
+        <Path>startup\startup_PEn.asm</Path>
+        <Path>startup\mpu_sections.asm</Path>
+      </Category>
+      <Category Name="device">
+        <Path>device\compiler_support.h</Path>
+        <Path>device\iodefine.h</Path>
+      </Category>
+      <Category Name="freertos_config">
+        <Path>freertos_config\FreeRTOSConfig.h</Path>
+        <Path>freertos_config\memory_regions.inc</Path>
+        <Path>freertos_config\memory_regions.h</Path>
+      </Category>
+      <Category Name="drivers">
+        <Path>drivers\Config_UART0.c</Path>
+        <Path>drivers\Config_UART0.h</Path>
+        <Path>drivers\nanoprintf.h</Path>
+      </Category>
+    </Files>
+    <DebugOptions>
+      <ConnectSettings>
+        <MainClock>10000000</MainClock>
+      </ConnectSettings>
+      <DebugToolSettings />
+    </DebugOptions>
+    <Device Series="RH850">R7F702600A</Device>
+    <BuildOptions Name="CC-RH" Version="V2.08.00">
+      <BuildMode Name="DefaultBuild" Active="True">
+        <LinkOrder>
+          <Path>DefaultBuild\port.obj</Path>
+          <Path>DefaultBuild\portasm.obj</Path>
+          <Path>DefaultBuild\croutine.obj</Path>
+          <Path>DefaultBuild\event_groups.obj</Path>
+          <Path>DefaultBuild\list.obj</Path>
+          <Path>DefaultBuild\queue.obj</Path>
+          <Path>DefaultBuild\stream_buffer.obj</Path>
+          <Path>DefaultBuild\tasks.obj</Path>
+          <Path>DefaultBuild\timers.obj</Path>
+          <Path>DefaultBuild\mpu_wrappers.obj</Path>
+          <Path>DefaultBuild\mpu_wrappers_v2.obj</Path>
+          <Path>DefaultBuild\heap_4.obj</Path>
+          <Path>DefaultBuild\main0.obj</Path>
+          <Path>DefaultBuild\mpu_demo.obj</Path>
+          <Path>DefaultBuild\coldreset.obj</Path>
+          <Path>DefaultBuild\startup_PE0.obj</Path>
+          <Path>DefaultBuild\mpu_sections.obj</Path>
+          <Path>DefaultBuild\startup_PEn.obj</Path>
+          <Path>DefaultBuild\mpu_probes.obj</Path>
+          <Path>DefaultBuild\Config_UART0.obj</Path>
+          <Path>DefaultBuild\mpu_wrappers_v2_asm.obj</Path>
+        </LinkOrder>
+        <CommonOptions>
+          <IncludePathForC>freertos_config</IncludePathForC>
+          <IncludePathForC>src</IncludePathForC>
+          <IncludePathForC>device</IncludePathForC>
+          <IncludePathForC>drivers</IncludePathForC>
+          <IncludePathForC>..\..\..\..\..\Source\include</IncludePathForC>
+          <IncludePathForC>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x</IncludePathForC>
+          <IncludePathForAsm>freertos_config</IncludePathForAsm>
+        </CommonOptions>
+        <GeneralOptions>
+          <SimultaneouslyBuild>False</SimultaneouslyBuild>
+        </GeneralOptions>
+        <CompileOptions>
+          <Option>-Xobj_path=%BuildModeName%</Option>
+          <Option>-Xcpu=g4kh</Option>
+          <Option>-g</Option>
+          <Option>-g_line</Option>
+          <Option>-Onothing</Option>
+          <Option>-Ifreertos_config</Option>
+          <Option>-Isrc</Option>
+          <Option>-Idevice</Option>
+          <Option>-Idrivers</Option>
+          <Option>-I..\..\..\..\..\Source\include</Option>
+          <Option>-I..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x</Option>
+          <Option>-lang=c99</Option>
+          <Option>-c</Option>
+        </CompileOptions>
+        <AssembleOptions>
+          <Option>-Xobj_path=%BuildModeName%</Option>
+          <Option>-Xcpu=g4kh</Option>
+          <Option>-g</Option>
+          <Option>-Ifreertos_config</Option>
+          <Option>-c</Option>
+        </AssembleOptions>
+        <LinkOptions>
+          <Option>-debug</Option>
+          <Option>-nocompress</Option>
+          <Option>-NOOPtimize</Option>
+          <Option>-define=__privileged_functions_start__=0</Option>
+          <Option>-output=%BuildModeName%\%ProjectName%.abs</Option>
+          <Option>-library=v850e3v5\rhf8n.lib</Option>
+          <Option>-library=v850e3v5\libmalloc.lib</Option>
+          <Option>-list=%BuildModeName%\%ProjectName%.map</Option>
+          <Option>-show=symbol,total_size</Option>
+          <Option>-start=RESET,STARTUP_CODE_PE0,STARTUP_CODE_PEn,STARTUP_CODE/00000000,ex_entry_PE0/00001000,privileged_functions.text,privileged_data.data,mpu_pf_end,mpu_uf_start,mpu_sc_start,freertos_system_calls.text,mpu_sc_end,.const,.INIT_BSEC.const,.INIT_DSEC.const,.data,.text,mpu_uf_end/00004000,.inttable_PE0.const/00040000,.stack.bss/FDC00000,mpu_pr_start,privileged_data.data.R,privileged_data.bss,mpu_pr_end,.data.R,.bss,.mev_address.bss/FE000000</Option>
+          <Option>-rom=.data=.data.R,privileged_data.data=privileged_data.data.R</Option>
+          <Option>-memory=high</Option>
+          <Option>-nologo</Option>
+          <Option>-END</Option>
+          <Option>-Input=%BuildModeName%\%ProjectName%.abs</Option>
+          <Option>-output=%BuildModeName%\%ProjectName%.mot</Option>
+          <Option>-form=stype</Option>
+          <Option>-EXIt</Option>
+        </LinkOptions>
+        <IOHeaderGenerationOptions>
+          <Option>-def=off</Option>
+          <Option>-f</Option>
+          <UpdateIOMode>None</UpdateIOMode>
+        </IOHeaderGenerationOptions>
+        <NoTargetFile Target="..\..\..\..\..\Source\examples\cmake_example\main.c" />
+        <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_1.c" />
+        <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_2.c" />
+        <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_3.c" />
+        <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_5.c" />
+        <NoTargetFile Target="..\..\..\..\..\Source\portable\template\port.c" />
+      </BuildMode>
+    </BuildOptions>
+  </Project>
+</MicomToolCommonProjectFile>

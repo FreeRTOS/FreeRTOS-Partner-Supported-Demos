@@ -1,6 +1,17 @@
 @echo off
 setlocal EnableDelayedExpansion
 set Filename=%~n0
+set EXIT_CODE=0
+
+IF /I "%~1"=="help" GOTO :Help
+IF /I "%~1"=="-help" GOTO :Help
+IF /I "%~1"=="--help" GOTO :Help
+IF /I "%~1"=="-h" GOTO :Help
+IF NOT "%~1"=="" (
+echo Unknown argument: %~1
+set EXIT_CODE=1
+GOTO :Help
+)
 
 echo **************************************************************************
 echo Run %Filename% ...
@@ -37,49 +48,19 @@ SETLOCAL
 
 SET ROOT_FOLDER=.\
 
-::Specify the Family and Micro Variant
-SET MICRO_FAMILY=X2x
-
-SET MICRO_VARIANT=U2Bx
-
-::CPU Option
-:: CPUn_OPTION is CPUn_USED when the CPUn used
-SET CPU0_OPTION=CPU0_USED
-SET CPU1_OPTION=CPU1_USED
-SET CPU2_OPTION=CPU2_USED
-
 IF "%COMPILER_INSTALL_DIR%"=="" (
-SET COMPILER_INSTALL_DIR=C:\ghs\comp_202354
+SET COMPILER_INSTALL_DIR=C:\ghs_rh850\comp_202514
 )
-
-SET DEVICE_NAME=%1
-
-IF "%1" NEQ "70255xAFABB" ^
-
- GOTO :Help
-)
-
-::To Set the Sub Variant based on the Device.
-CALL :SUB_VARIANT
-
-::To Set the Max CPU Number on the Device.
-CALL :TOTAL_CPU_NUMBER
-
-:: To convert the case of Module name entered to Uppercase for Display
-CALL :CONV_VAR_to_LOC MODULE
-SET MODULE_PCL=%MODULE:~0,1%
-CALL :CONV_VAR_to_UPC MODULE_PCL
-SET MODULE_PCL=%MODULE_PCL%%MODULE:~1%
-CALL :CONV_VAR_to_UPC MODULE
 
 If not exist "%ROOT_FOLDER%" (
-echo Error! Root Folder %ROOT_FOLDER% doesn't exist.
-GOTO :End
+echo Error: the folder %ROOT_FOLDER% does not exist.
+GOTO :BuildFailed
 )
 
 If not exist "%COMPILER_INSTALL_DIR%" (
-echo Error! Compiler installed directory %COMPILER_INSTALL_DIR% doesn't exist.
-GOTO :End
+echo Error: the GHS compiler directory %COMPILER_INSTALL_DIR% does not exist.
+echo Set COMPILER_INSTALL_DIR to the directory of the GHS compiler.
+GOTO :BuildFailed
 )
 
 SET OPTION=no
@@ -91,57 +72,60 @@ echo ===========================================================================
 make -f FreeRTOS.mak clean
 make -f FreeRTOS.mak clean_all
 make -f FreeRTOS.mak App_FreeRTOS.out
+set BUILD_ERROR=!ERRORLEVEL!
 )
+
+IF NOT "%BUILD_ERROR%"=="0" GOTO :BuildFailed
+IF NOT EXIST "obj\ghs\App_FreeRTOS.out" GOTO :BuildFailed
 
 echo.
 echo ===========================================================================
-echo                        BUILDING COMPLETED
+echo                        BUILD SUCCEEDED
 echo ===========================================================================
-GOTO :eof
+echo Output files: obj\ghs\App_FreeRTOS.out, App_FreeRTOS.map, App_FreeRTOS.s37
+GOTO :End
 
-
-:CONV_VAR_to_LOC
-  FOR %%z IN (a b c d e f g h i j k l m n o p q r s t u v w x y z) DO CALL set %~1=%%%~1:%%z=%%z%%
-GOTO :eof
-
-:CONV_VAR_to_UPC
-  FOR %%z IN (A B C D E F G H I J K L M N O P Q R S T U V W X Y Z) DO CALL set %~1=%%%~1:%%z=%%z%%
-GOTO :eof
-
+:BuildFailed
+echo.
+echo ===========================================================================
+echo                        BUILD FAILED
+echo ===========================================================================
+echo See the error messages above. Show the help: FreeRTOS.bat help
+set EXIT_CODE=1
+GOTO :End
 
 :Help
 echo.
 echo ===========================================================================
-echo                        HELP TO BUILD SAMPLE APPLICATION
+echo                     HELP TO BUILD THE FREERTOS DEMO
 echo ===========================================================================
-echo Usage:
+echo FreeRTOS.bat cleans and builds the demo with the GHS compiler for RH850.
 echo.
-echo FreeRTOS.bat DEVICE
-echo DEVICE (*)                          -   Device Name to be compiled which is available :
-echo.                                        U2B6       : 70255xAFABB
+echo Commands in a Command Prompt:
+echo   cd /d %~dp0
+echo   set COMPILER_INSTALL_DIR=C:\ghs\comp_202514
+echo   set GNUMAKE=C:\Program Files (x86)\GnuWin32\bin
+echo   FreeRTOS.bat
 echo.
-echo Note: (*) is mandantory input argument
+echo   COMPILER_INSTALL_DIR: directory of the GHS compiler. Needed only when
+echo   the compiler is not in C:\ghs_rh850\comp_202514.
+echo   GNUMAKE: directory of make.exe. Needed only when make.exe is not in
+echo   the PATH.
+echo.
+echo Result: BUILD SUCCEEDED, with the output files in obj\ghs:
+echo   App_FreeRTOS.out    Executable for the GHS MULTI debugger
+echo   App_FreeRTOS.map    Memory map of the linker
+echo   App_FreeRTOS.s37    S-record file for a flash programmer
+echo Or BUILD FAILED, after the error messages of make and of the compiler.
+echo.
+echo The demo folder must stay in the FreeRTOS repository, in
+echo FreeRTOS\Demo\ThirdParty\Partner-Supported-Demos\RH850_U2Bx_GHS:
+echo FreeRTOS.mak finds the kernel and the port with relative paths.
 echo ===========================================================================
-goto :END
-
-:SUB_VARIANT
-SET MICRO_SUB_VARIANT=U2B6
-
-
-:TOTAL_CPU_NUMBER
-SET TOTAL_CPU=3
-
-GOTO :eof
-
-:Display_Env
-echo Display Env Variables
-echo =================================
-echo DEVICE_NAME=%DEVICE_NAME%
-echo =================================
-
 
 :End
 
-ENDLOCAL
+ENDLOCAL & set EXIT_CODE=%EXIT_CODE%
 
 @echo on
+@exit /b %EXIT_CODE%

@@ -1,0 +1,220 @@
+/*
+ * IAR ILINK configuration of the RH850/U2B6 FreeRTOS demos without MPU.
+ *
+ * The start address and the length of each memory area of the RH850/U2B6 are defined in memory_regions.icf.
+ *
+ *   Code Flash      RESET (0x00000000), exception tables and interrupt tables of PE0 / PE1 / PE2, code and constants.
+ *   Cluster RAM 0   Spinlock word of the port (.mev_address, MEV_ADDRESS_START), data, bss and the FreeRTOS heap.
+ *   Local RAM CPU0  System and interrupt stack of PE0 (.stack).
+ *   Local RAM CPU1  System and interrupt stack of PE1 (.stack_pe1).
+ *   Local RAM CPU2  System and interrupt stack of PE2 (.stack_pe2).
+ *
+ * The startup (startup/coldreset.s, startup/startup_PE0.s) initializes the RAM areas: PE0 clears them, then calls
+ * __iar_data_init2 for the "initialize by copy" sections, then starts the other PEn that run FreeRTOS.
+ */
+
+include "memory_regions.icf";
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * Memory regions
+ *-------------------------------------------------------------------------------------------------------------------*/
+define memory mem with size = 4G;
+
+define region ROM            = mem:[from CODE_FLASH_START     size CODE_FLASH_LENGTH];
+define region LOCAL_RAM_CPU0 = mem:[from LOCAL_RAM_CPU0_START size LOCAL_RAM_CPU0_LENGTH];
+define region LOCAL_RAM_CPU1 = mem:[from LOCAL_RAM_CPU1_START size LOCAL_RAM_CPU1_LENGTH];
+define region LOCAL_RAM_CPU2 = mem:[from LOCAL_RAM_CPU2_START size LOCAL_RAM_CPU2_LENGTH];
+
+/* Cluster RAM 0, without the spinlock word at MEV_ADDRESS_START. */
+define region MEV_ADDRESS    = mem:[from MEV_ADDRESS_START    size MEV_ADDRESS_LENGTH];
+define region CLUSTER_RAM_0  = mem:[from CLUSTER_RAM_0_START  size CLUSTER_RAM_0_LENGTH] - MEV_ADDRESS;
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * Base pointer blocks of the IAR compiler (GP, TP, EP)
+ *-------------------------------------------------------------------------------------------------------------------*/
+define block SBSS with static base GP, alignment = 8, maximum size = 64K
+{
+    section __DLIB_PERTHREAD,
+    rw section .sbss*,
+    rw section .sdata*
+};
+
+define block SBSS23 with alignment = 8, maximum size = 8M
+{
+    rw section .sdata23*,
+    midway block SBSS,
+    rw section .sbss23*
+};
+
+define block TP_BLOCK with static base TP, alignment = 8, maximum size = 64K
+{
+    ro section .sconst,
+    ro section .pcconst16
+};
+
+define block TP23_BLOCK with alignment = 8, maximum size = 8M
+{
+    ro section .sconst23,
+    ro section .pcconst23,
+    midway block TP_BLOCK
+};
+
+define block ROM_BLOCK with fixed order
+{
+    block TP23_BLOCK,
+    ro section .pcconst32
+};
+
+define block EP_BLOCK with alignment = 8, maximum size = 16
+{
+    rw section .tbss4*,
+    rw section .tdata4*
+};
+
+define block EBSS5 with fixed order, maximum size = 32
+{
+    block EP_BLOCK,
+    rw section .tbss5*,
+    rw section .tdata5*
+};
+
+define block EBSS6 with fixed order, maximum size = 64
+{
+    block EBSS5,
+    rw section .tbss6*,
+    rw section .tdata6*
+};
+
+define block EBSS7 with fixed order, maximum size = 128
+{
+    block EBSS6,
+    rw section .tbss7*,
+    rw section .tdata7*
+};
+
+define block EBSS8 with static base EP, fixed order, maximum size = 256
+{
+    block EBSS7,
+    rw section .tbss8*,
+    rw section .tdata8*
+};
+
+define block RAM_BLOCK with fixed order
+{
+    block SBSS23,
+    block EBSS8
+};
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * CALLT / TRAP tables of the IAR compiler
+ *-------------------------------------------------------------------------------------------------------------------*/
+define block CALLT  with fixed order, maximum size = 64K, alignment = 2
+{
+    ro section .table.callt,
+    ro section .text.callt
+};
+
+define block TRAP   with fixed order, maximum size = 64K, alignment = 2
+{
+    ro section .dispatch.trap,
+    ro section .table.trap,
+    ro section .text.trap
+};
+
+define block FETRAP with fixed order, maximum size = 64K, alignment = 2
+{
+    ro section .dispatch.fetrap,
+    ro section .table.fetrap,
+    ro section .text.fetrap
+};
+
+define block HVTRAP with fixed order, maximum size = 64K, alignment = 2
+{
+    ro section .dispatch.hvtrap,
+    ro section .table.hvtrap,
+    ro section .text.hvtrap
+};
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * Exception tables (EBASE) and interrupt tables (INTBP) of each PE: 512-byte aligned
+ *-------------------------------------------------------------------------------------------------------------------*/
+define block RESET        with alignment = 512 { ro section RESET };
+
+define block EX_ENTRY_PE0 with alignment = 512 { ro section ex_entry_PE0 };
+define block INTTABLE_PE0 with alignment = 512 { ro section .inttable_PE0 };
+define block EX_ENTRY_PE1 with alignment = 512 { ro section ex_entry_PE1 };
+define block INTTABLE_PE1 with alignment = 512 { ro section .inttable_PE1 };
+define block EX_ENTRY_PE2 with alignment = 512 { ro section ex_entry_PE2 };
+define block INTTABLE_PE2 with alignment = 512 { ro section .inttable_PE2 };
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * Stacks
+ *-------------------------------------------------------------------------------------------------------------------*/
+define block STACK_PE0 with alignment = 8 { section .stack };
+define block STACK_PE1 with alignment = 8 { section .stack_pe1 };
+define block STACK_PE2 with alignment = 8 { section .stack_pe2 };
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * Initialization
+ *-------------------------------------------------------------------------------------------------------------------*/
+initialize by copy { rw };
+initialize by copy with packing = none { section __DLIB_PERTHREAD };
+
+do not initialize
+{
+    section *.noinit,
+    section .stack,
+    section .stack_pe1,
+    section .stack_pe2,
+    section .mev_address
+};
+
+/*---------------------------------------------------------------------------------------------------------------------
+ * Placement
+ *-------------------------------------------------------------------------------------------------------------------*/
+"RESET":       place at address mem:CODE_FLASH_START { block RESET };
+
+"ROM":         place in ROM
+{
+    block EX_ENTRY_PE0,
+    block INTTABLE_PE0,
+    block EX_ENTRY_PE1,
+    block INTTABLE_PE1,
+    block EX_ENTRY_PE2,
+    block INTTABLE_PE2,
+    block CALLT,
+    block TRAP,
+    block FETRAP,
+    block HVTRAP,
+    ro,
+    ro section .const,
+    block ROM_BLOCK
+};
+
+"MEV_ADDRESS": place at address mem:MEV_ADDRESS_START { rw section .mev_address };
+
+"CRAM0":       place in CLUSTER_RAM_0
+{
+    rw,
+    rw section .bss,
+    rw section .data,
+    block RAM_BLOCK
+};
+
+"LRAM0":       place in LOCAL_RAM_CPU0 { block STACK_PE0 };
+"LRAM1":       place in LOCAL_RAM_CPU1 { block STACK_PE1 };
+"LRAM2":       place in LOCAL_RAM_CPU2 { block STACK_PE2 };
+
+keep
+{
+    block RESET,
+    block EX_ENTRY_PE0,
+    block INTTABLE_PE0,
+    block EX_ENTRY_PE1,
+    block INTTABLE_PE1,
+    block EX_ENTRY_PE2,
+    block INTTABLE_PE2,
+    block STACK_PE0,
+    block STACK_PE1,
+    block STACK_PE2
+};

@@ -9,9 +9,7 @@
 _vRegTest1Task:
 
     --/* Fill the core registers with known values. use r11 as the temporary */
-    --$nowarning
     mov 0x101, r1
-    --$warning
     mov 0x102, r2
     mov 0x105, r5
     mov 0x106, r6
@@ -43,9 +41,7 @@ _vRegTest1Task:
 reg1_loop:
 
     mov 0x101, r11
-    --$nowarning
     cmp r11, r1
-    --$warning
     bne reg1_error_loop
 
     mov 0x102, r11
@@ -175,9 +171,7 @@ reg1_error_loop:
 _vRegTest2Task:
 
     --/* Fill the core registers with known values. use r12 as the temporary */
-    --$nowarning
     mov 0x201, r1
-    --$warning
     mov 0x202, r2
     mov 0x205, r5
     mov 0x206, r6
@@ -209,9 +203,7 @@ _vRegTest2Task:
 reg2_loop:
 
     mov 0x201, r12
-    --$nowarning
     cmp r12, r1
-    --$warning
     bne reg2_error_loop
 
     mov 0x202, r12
@@ -220,7 +212,7 @@ reg2_loop:
 
     mov 0x205, r12
     cmp r12, r5
-    bne reg1_error_loop
+    bne reg2_error_loop
 
     mov 0x206, r12
     cmp r12, r6

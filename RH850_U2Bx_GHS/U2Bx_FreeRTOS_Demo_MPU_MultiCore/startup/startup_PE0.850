@@ -1,0 +1,351 @@
+-------------------------------------------------------------------------------
+-- File name: startup_PE0.850
+-------------------------------------------------------------------------------
+-- Environment:
+--              Device:         U2B6
+--              IDE:            GHS MULTI V7.1.4 or later
+-------------------------------------------------------------------------------
+-- Startup of PE0.
+--   - Clears Cluster RAM 0 and the Local RAM of each PE that runs FreeRTOS.
+--   - Sets the stack pointer, INTBP, EBASE and PSW of PE0.
+--   - Jumps to __start: The GHS library initializes the C runtime and calls main().
+--   - main() starts the other PEn with _vStartPEn (coldreset.850).
+--   - MPU fault entry (MIP/MDP) of every PE.
+-------------------------------------------------------------------------------
+-- Read PE1_USED and PE2_USED from memory_regions.h.
+#include "memory_regions.h"
+
+  .extern _stacktop
+  .set    CUx_EBV, 0x00038000
+  .text
+  STACKSIZE  .set  0x1000
+  MEVSIZE    .set  0x4
+
+  -- Size in bytes of the fault stack of each PE:
+  --   Keep the same size as one stack of ulMPUFaultStack in mpu_demo.c.
+  mpuFAULT_STACK_SIZE  .set  512
+
+-------------------------------------------------------------------------------
+------------- This ghs liability is used for sync between other core
+-------------------------------------------------------------------------------
+  .global ___ghs_board_devices_init
+___ghs_board_devices_init:
+  -- .mev_address section in cRAM_0 is used for Sync flags
+  mov     ___ghsbegin_mev_address, r20
+  st.w    r0, 0[r20]
+  jmp     [lp]
+
+-------------------------------------------------------------------------------
+-------------  PE0 Specific Startup Routine
+-------------------------------------------------------------------------------
+  .global _RESET_PE0
+_RESET_PE0:
+
+  -- FXU, FPU system register
+  mov     0x00030020, r10 -- set 3 in PSW.CU0  for writing FPU Function Register
+                          -- set 1 in PSW.ID for prohibiting EI-level interrupt
+  ldsr    r10, 5, 0       -- SR5,0  PSW
+  mov     0x00220000, r10 -- set 1 in FPSR.FS
+  ldsr    r10, 6, 0       -- SR6,0  FPSR
+  ldsr    r0,  7, 0       -- SR7,0  FPEPC
+  ldsr    r0,  8, 0       -- SR8,0  FPST
+  ldsr    r0,  9, 0       -- SR9,0  FPCC
+  ldsr    r10, 6, 10      -- SR6,10  FXSR
+  ldsr    r0,  8, 10       -- SR8,10  FXST
+  ldsr    r0,  12, 10       -- SR12,10  FXXC
+  ldsr    r0,  13, 10       -- SR13,10  FXXP
+
+-------------  Memory Initialization
+  -- Clear the RAM areas of the application:
+  --   Clearing a RAM area also initializes the ECC of the RAM area.
+  --   The other PEn are not started yet.
+
+  -- Clear Cluster RAM 0
+  jarl  _Init_CRAM0, lp
+
+  -- Clear Local RAM 0
+  jarl  _Init_LRAM0, lp
+
+#if (PE1_USED == 1)
+  -- Clear Local RAM 1
+  jarl  _Init_LRAM1, lp
+#endif
+
+#if (PE2_USED == 1)
+  -- Clear Local RAM 2
+  jarl  _Init_LRAM2, lp
+#endif
+
+_STACKINIT:
+  .section ".stack", bss
+  .align 4
+  .ds  (STACKSIZE)
+  .align 4
+_stacktop:
+.previous
+
+-- Spinlock word of the port (.mev_address at MEV_ADDRESS_START)
+  .section ".mev_address", bss
+  .align 4
+  .ds  (MEVSIZE)
+.previous
+
+-------------  PE0 Initialization
+  -- Initialization of the global pointer
+  mov   ___ghsbegin_sdabase, gp
+
+  -- Initialization of the text pointer
+  mov   __tp, r5
+
+  -- Initialization of the stack pointer
+  mov   ___ghsend_stack, sp
+
+  -- Initialization of the interrupt base pointer
+  mov   _g_vector_table_PE0, r1
+  ldsr  r1, INTBP, 1
+
+  -- First set EBASE register address
+  mov   __ex_entry_PE0, r10
+  mov   0x0000003, r11 -- DV, RINT bit
+  or    r11, r10
+  ldsr  r10, EBASE, 1
+  SYNCI
+
+  -- Then set 1 to PSW.EBV -> RBASE!=EBASE
+  -- Then set 1 to PSW.CU0 and CU1
+  stsr  PSW, r10, 0
+  mov   CUx_EBV, r11
+  or    r11, r10
+  ldsr  r10, PSW, 0
+  SYNCI
+
+  -- Jump to __start: The library initializes the C runtime, then calls main().
+  jr __start
+
+-------------------------------------------------------------------------------
+-------------  Init CRAM
+-------------------------------------------------------------------------------
+_Init_CRAM0:
+  mov                  r0, r6
+  mov    ___ghs_cram0start, r7
+  mov      ___ghs_cram0end, r8
+
+_cram_loop:
+  cmp                  r7, r8
+  bne   2f
+  1: jmp   [lp]
+  2: st.w              r6, 0[r7]
+     add                4, r7
+     br               _cram_loop
+
+-------------------------------------------------------------------------------
+-------------  Init LRAM 0
+-------------------------------------------------------------------------------
+_Init_LRAM0:
+  mov                 r0, r6
+  mov    ___ghs_ramstart, r7
+  mov      ___ghs_ramend, r8
+
+_ram_loop:
+  cmp                 r7, r8
+  bne   2f
+  1: jmp   [lp]
+  2: st.w             r6, 0[r7]
+     add               4, r7
+     br               _ram_loop
+
+-------------------------------------------------------------------------------
+-------------  Init LRAM 1
+#if (PE1_USED == 1)
+-------------------------------------------------------------------------------
+_Init_LRAM1:
+  mov                 r0, r6
+  mov   ___ghs_ram1start, r7
+  mov     ___ghs_ram1end, r8
+
+_ram_loop1:
+  cmp                 r7, r8
+  bne   2f
+  1: jmp   [lp]
+  2: st.w             r6, 0[r7]
+     add               4, r7
+     br               _ram_loop1
+#endif
+
+-------------------------------------------------------------------------------
+-------------  Init LRAM 2
+#if (PE2_USED == 1)
+-------------------------------------------------------------------------------
+_Init_LRAM2:
+  mov                 r0, r6
+  mov   ___ghs_ram2start, r7
+  mov     ___ghs_ram2end, r8
+
+_ram_loop2:
+  cmp                 r7, r8
+  bne   2f
+  1: jmp   [lp]
+  2: st.w             r6, 0[r7]
+     add               4, r7
+     br               _ram_loop2
+#endif
+
+-------------------------------------------------------------------------------
+-------------  Interrupt service routine of unused interrupts
+-------------------------------------------------------------------------------
+  .global  __unused_isr
+__unused_isr:
+  br    __unused_isr
+
+-------------------------------------------------------------------------------
+-------------  MPU fault entry of every PE: MIP and MDP, FE level, EBASE + 0x90.
+--  The code is in the privileged code region.
+--
+--  Each PE has its own stack in ulMPUFaultStack:
+--    Faults on several PEn at the same time do not share a stack.
+--    The MIP/MDP vector of PEn jumps to _vMPUFaultEntry_PEn.
+--    _vMPUFaultEntry_PEn loads the top of the stack of PEn.
+--    _vMPUFaultEntry_PEn then continues in _vMPUFaultEntry.
+--
+--  Save gp and the caller-saved registers on the fault stack of the PE.
+--
+--  A task in User mode can change GP:
+--    Save the GP of the faulting code.
+--    Load the GP value of the startup code before the call.
+--    Restore the GP of the faulting code before FERET.
+--
+--  Call ulMPUFaultHandler( FEPC, FEIC, MEA, LP ) of mpu_demo.c:
+--    The return value is the resume address of an expected fault of the demo.
+--    0 means an unexpected fault: The entry halts in _vMPUFaultEntry_Halt.
+--
+--  FEPSW is not changed: FERET returns to the mode of the faulting code.
+-------------------------------------------------------------------------------
+.section "privileged_functions", .text
+  .global _vMPUFaultEntry_PE0
+
+#if (PE1_USED == 1)
+  .global _vMPUFaultEntry_PE1
+#endif
+
+#if (PE2_USED == 1)
+  .global _vMPUFaultEntry_PE2
+#endif
+
+  .extern _ulMPUFaultHandler
+  .extern _ulMPUFaultStack
+
+_vMPUFaultEntry_PE0:
+  ldsr  sp, 29, 0         -- FEWR: stack pointer of the faulting code
+  mov   _ulMPUFaultStack + (mpuFAULT_STACK_SIZE * 1), sp
+  br    _vMPUFaultEntry
+
+#if (PE1_USED == 1)
+_vMPUFaultEntry_PE1:
+  ldsr  sp, 29, 0         -- FEWR: stack pointer of the faulting code
+  mov   _ulMPUFaultStack + (mpuFAULT_STACK_SIZE * 2), sp
+  br    _vMPUFaultEntry
+#endif
+
+#if (PE2_USED == 1)
+_vMPUFaultEntry_PE2:
+  ldsr  sp, 29, 0         -- FEWR: stack pointer of the faulting code
+  mov   _ulMPUFaultStack + (mpuFAULT_STACK_SIZE * 3), sp
+  br    _vMPUFaultEntry
+#endif
+
+_vMPUFaultEntry:
+  pushsp r4-r19          -- gp, r5 and r6 to r19 of the faulting code
+  add   -12, sp
+  st.w  r1, 0[sp]
+  st.w  ep, 4[sp]
+  st.w  lp, 8[sp]
+  mov   __gp, gp          -- GP value of the startup code
+  stsr  2, r6, 0          -- FEPC: Address of the instruction that caused the violation
+  stsr  14, r7, 0         -- FEIC: Exception cause (90H or 98H MIP, 91H or 99H MDP)
+  stsr  6, r8, 2          -- MEA: Violation address
+  mov   lp, r9            -- LP: Return address of an execute probe.
+  jarl  _ulMPUFaultHandler, lp
+  cmp   r0, r10
+  be    _vMPUFaultEntry_Halt
+  ldsr  r10, 2, 0         -- FEPC: Resume address
+  ld.w  0[sp], r1
+  ld.w  4[sp], ep
+  ld.w  8[sp], lp
+  add   12, sp
+  popsp r4-r19           -- gp, r5 and r6 to r19 of the faulting code
+  stsr  29, sp, 0         -- FEWR: Restore the stack pointer of the faulting code
+  feret
+_vMPUFaultEntry_Halt:
+  br    _vMPUFaultEntry_Halt
+
+-------------------------------------------------------------------------------
+-------------  Exception table of PE0 (EBASE)
+.section "ex_entry_PE0", .text
+-------------------------------------------------------------------------------
+__ex_entry_PE0:
+
+----RESET
+    .offset 0x0000
+    .extern _RESET
+    jr _RESET
+
+----SYSERR
+    .offset 0x0010
+    .extern _SYSERR_PE0
+    jr __unused_isr
+
+----FETRAP
+    .offset 0x0030
+    .extern _FETRAP_PE0
+    jr __unused_isr
+
+----TRAP0
+    .offset 0x0040
+    .extern _vTRAP0_Handler
+    jr _vTRAP0_Handler
+
+----TRAP1
+    .offset 0x0050
+    .extern _EITRAP1_PE0
+    jr __unused_isr
+
+----RIEX
+    .offset 0x0060
+    .extern _RIEX_PE0
+    jr __unused_isr
+
+----UCPOP
+    .offset 0x0080
+    .extern _UCPOP_PE0
+    jr __unused_isr
+
+----MIP_MDP
+    .offset 0x0090
+    jr _vMPUFaultEntry_PE0
+
+----PIE
+    .offset 0x00a0
+    .extern _PIE_PE0
+    jr __unused_isr
+
+----MAE_MAEX
+    .offset 0x00c0
+    .extern _MAE_MAEX_PE0
+    jr __unused_isr
+
+----FENMI
+    .offset 0x00e0
+    .extern _FENMI_PE0
+    jr __unused_isr
+
+----FEINT
+    .offset 0x00f0
+    --.extern _FEINT_PE0
+    jr __unused_isr
+
+----EIINTn priority_0
+    .offset 0x0100
+    .extern _vIrq_Handler
+    jr _vIrq_Handler
+
+-------------  End of exception table
