@@ -1,257 +1,171 @@
 ################################################################################
-# Common part of the Makefile to compile and build the sample application      #
-# Software Component (For Test purposes only)                                  #
+# Makefile to compile and build the FreeRTOS demo with the GHS compiler.       #
 # Compatible with GNU Make 3.81 for Win32.                                     #
 ################################################################################
 
-################################################################################
-# Subroutine to convert Module Name To All Upper Case for Naming convention.
-uc = $(subst a,A,$(subst b,B,$(subst c,C,$(subst d,D,$(subst e,E,$(subst f,F,$(subst g,G,$(subst h,H,$(subst i,I,$(subst j,J,$(subst k,K,$(subst l,L,$(subst m,M,$(subst n,N,$(subst o,O,$(subst p,P,$(subst q,Q,$(subst r,R,$(subst s,S,$(subst t,T,$(subst u,U,$(subst v,V,$(subst w,W,$(subst x,X,$(subst y,Y,$(subst z,Z,$1))))))))))))))))))))))))))
-################################################################################
-
-################################################################################
-# Subroutine to convert Module Name To Lower Case
-#
-lc = $(subst A,a,$(subst B,b,$(subst C,c,$(subst D,d,$(subst E,e,$(subst F,f,$(subst G,g,$(subst H,h,$(subst I,i,$(subst J,j,$(subst K,k,$(subst L,l,$(subst M,m,$(subst N,n,$(subst O,o,$(subst P,p,$(subst Q,q,$(subst R,r,$(subst S,s,$(subst T,t,$(subst U,u,$(subst V,v,$(subst W,w,$(subst X,x,$(subst Y,y,$(subst Z,z,$1))))))))))))))))))))))))))
-################################################################################
-
-# Get name of the current application
-#
+# Name of the application (App_FreeRTOS.out, App_FreeRTOS.map, App_FreeRTOS.s37)
 CURRENT_APPL = App_FreeRTOS
 
-# Get the project directory into variable "PROJECT_ROOT"
-PROJECT_ROOT := $(subst /,\,$(abspath ../../../../..))
-
-# Get the current working directory into variable "SPECIFIC_APPL_ROOT_PATH"
+# Directory of the demo (current working directory)
 SPECIFIC_APPL_ROOT_PATH := $(subst /,\,$(abspath .))
 
-# Set the Cpu Core Based on Variant (g4mh):
+# CPU core (-cpu option of the GHS compiler)
 CPU_CORE = g4mh
-################################################################################
 
 ################################################################################
-# Macros for common path
-#
-EXE = $(CURRENT_APPL).$(EXE_FILE_SUFFIX)
-
-# Get the common sample application directory into variable "COMMON_SAMPLE_CORE_PATH"
-COMMON_SAMPLE_CORE_PATH =$(SPECIFIC_APPL_ROOT_PATH)\
+# Directories of the FreeRTOS kernel, the GHS port and the common demo files   #
+################################################################################
+FREERTOS_SOURCE = $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source
+FREERTOS_PORT = $(FREERTOS_SOURCE)\portable\ThirdParty\Partner-Supported-Ports\GHS\U2x
+FREERTOS_DEMO_COMMON = $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\Common
 
 ################################################################################
-# Maros for build
-#
-LIBRARIES_TO_BUILD =
-
+# Output files                                                                 #
+################################################################################
 OBJECT_OUTPUT_PATH = $(SPECIFIC_APPL_ROOT_PATH)\obj\ghs
 
-CC_FILES_TO_BUILD =
-ASM_FILES_TO_BUILD =
-CC_SRC_PATH =
-CC_INCLUDE_PATH =
-CPP_INCLUDE_PATH =
-ASM_INCLUDE_PATH =
-MAKE_CLEAN_RULES =
-MAKE_COMPILE_RULES =
-MAKE_DEBUG_RULES =
-
-MAKE_DEBUG_RULES += debug_base_make
-
-.PHONY: $(MAKE_CLEAN_RULES) $(MAKE_COMPILE_RULES) \
-	$(MAKE_DEBUG_RULES) \
-################################################################################
-
-################################################################################
-# GHS Compiler for rh850
-#
-
-# ghs defs
-################################################################################
-# INTERNAL REQUIRED CONFIGURATION
-#
-# COMPILER_INSTALL_DIR
-#
-
-################################################################################
-# REQUIRED (in base_make)
-#
-# CC
-# LINKER
-# DBLINKER
-# CONVERTER
-# GHS Compiler Driver for compiling source files
-CC="$(COMPILER_INSTALL_DIR)\ccrh850.exe"
-
-# GHS Compiler Driver for assembling the startup files
-ASM="$(COMPILER_INSTALL_DIR)\ccrh850.exe"
-
-# GHS Compiler Driver for linking the object files and startup code
-LINKER="$(COMPILER_INSTALL_DIR)\ccrh850.exe"
-
-# GHS Linker for linking the object files without startup code
-DBLINKER="$(COMPILER_INSTALL_DIR)\elxr.exe"
-
-# GHS Code converter to generate motorola S-Record file
-CONVERTER="$(COMPILER_INSTALL_DIR)\gsrec.exe"
-################################################################################
-
-################################################################################
-# Compiler Flag
-CFLAGS= -c -g -cpu=rh850$(CPU_CORE) -gsize -prepare_dispose -inline_prologue -sda=all -passsource -Wundef -no_callt -reserve_r2 --short_enum --prototype_errors --diag_error 193 -dual_debug -large_sda --no_commons -shorten_loads -shorten_moves -Wshadow -ignore_callt_state_in_interrupts -delete -additional_sda_reg=0 -rh850_abi=ghs2014 -MMD -G -no_rosda
-################################################################################
-
-################################################################################
-# Assembler Flag
-AFLAGS= -c -g -cpu=rh850$(CPU_CORE) -gsize -prepare_dispose -inline_prologue -sda=all -passsource -Wundef -no_callt -reserve_r2 --short_enum --prototype_errors --diag_error 193 -dual_debug -large_sda --no_commons -shorten_loads -shorten_moves -Wshadow -ignore_callt_state_in_interrupts -delete -additional_sda_reg=0 -rh850_abi=ghs2014 -MMD -G -no_rosda
-################################################################################
-
-################################################################################
-# Linker Flag
-LFLAGS= -g -cpu=rh850$(CPU_CORE) -gsize -prepare_dispose -inline_prologue -sda=all -passsource -Wundef -no_callt -reserve_r2 --short_enum --prototype_errors --diag_error 193 -dual_debug -large_sda --no_commons -shorten_loads -shorten_moves -Wshadow -ignore_callt_state_in_interrupts -delete -entry=_RESET_VECTOR -additional_sda_reg=0 -rh850_abi=ghs2014 -G -no_rosda
-################################################################################
-
-################################################################################
-SFLAGS= -S3
-################################################################################
-
 ASM_FILE_SUFFIX = 850
+C_FILE_SUFFIX = c
 OBJ_FILE_SUFFIX = o
 ASM_OBJ_FILE_SUFFIX = ao
-LST_FILE_SUFFIX = lst
-PRE_FILE_SUFFIX = pre
 MAP_FILE_SUFFIX = map
 S_RECORD_SUFFIX = s37
 EXE_FILE_SUFFIX = out
-C_FILE_SUFFIX = c
+
+EXE = $(CURRENT_APPL).$(EXE_FILE_SUFFIX)
 
 ################################################################################
-# REGISTRY
-#
-CPP_INCLUDE_PATH +=
-ASM_INCLUDE_PATH +=
+# GHS tools                                                                    #
+################################################################################
+# GHS compiler driver for compiling the C source files
+CC="$(COMPILER_INSTALL_DIR)\ccrh850.exe"
+
+# GHS compiler driver for assembling the assembler files
+ASM="$(COMPILER_INSTALL_DIR)\ccrh850.exe"
+
+# GHS compiler driver for linking the object files
+LINKER="$(COMPILER_INSTALL_DIR)\ccrh850.exe"
+
+# GHS converter to generate the Motorola S-Record file
+CONVERTER="$(COMPILER_INSTALL_DIR)\gsrec.exe"
 
 ################################################################################
-# Directory to store the Assembly List file and the Preprocessor file          #
+# Compiler flags                                                               #
 ################################################################################
-export TEXTPATH=$(OBJECT_OUTPUT_PATH)
-export OBJPATH=$(OBJECT_OUTPUT_PATH)
-
-################################################################################
-# End of ghs defs
-
-# ghs rules
-#######################################################################
-# REGISTRY
-#
-CC_FILES_TO_BUILD +=
-
-MAKE_DEBUG_RULES += debug_ghs_makefile
-
-#######################################################################
-# Command to print debug information                                  #
-#######################################################################
-debug_ghs_makefile:
-	@echo COMPILER_INSTALL_DIR = $(COMPILER_INSTALL_DIR)
-	@echo CC = $(CC)
-	@echo CFLAGS = $(CFLAGS)
-	@echo MAKELIB = $(MAKELIB)
-
-#######################################################################
-#end of ghs rules
-
-
-
-###############################################################################
-# CPU_Option
-#
-ifeq ($(CPU0_OPTION),CPU0_USED)
-AFLAGS += -DPE0_USED
-endif
-
-ifeq ($(CPU1_OPTION),CPU1_USED)
-AFLAGS += -DPE1_USED
-CFLAGS += -DRUN_PE1
-CFLAGS += -DRUN_OTHER_PE
-endif
-
-###############################################################################
-# Max CPU Flag
-#
-ifeq ($(TOTAL_CPU),2)
-AFLAGS += -DMAX_PE1
-endif
-################################################################################
+CFLAGS= -c -g -cpu=rh850$(CPU_CORE) -gsize -prepare_dispose -inline_prologue -sda=all -passsource -Wundef -no_callt -reserve_r2 --short_enum --prototype_errors --diag_error 193 -dual_debug -large_sda --no_commons -shorten_loads -shorten_moves -Wshadow -ignore_callt_state_in_interrupts -delete -additional_sda_reg=0 -rh850_abi=ghs2014 -MMD -G -no_rosda
 
 ################################################################################
-# Modules to be included in the project                                        #
+# Assembler flags                                                              #
 ################################################################################
-# Include make file for module
-include $(SPECIFIC_APPL_ROOT_PATH)\ghs\make\FreeRTOS_Common_Sample.mak
+AFLAGS= -c -g -cpu=rh850$(CPU_CORE) -gsize -prepare_dispose -inline_prologue -sda=all -passsource -Wundef -no_callt -reserve_r2 --short_enum --prototype_errors --diag_error 193 -dual_debug -large_sda --no_commons -shorten_loads -shorten_moves -Wshadow -ignore_callt_state_in_interrupts -delete -additional_sda_reg=0 -rh850_abi=ghs2014 -MMD -G -no_rosda
 
 ################################################################################
-# Path to Linker Directives Files
-#
-LNKFILE = $(SPECIFIC_APPL_ROOT_PATH)\linker\App_U2A_Sample.ld
-LNKFILE_COMMON = $(SPECIFIC_APPL_ROOT_PATH)\linker\App_Common_Sample.ld
+# Linker flags                                                                 #
+################################################################################
+LFLAGS= -g -cpu=rh850$(CPU_CORE) -gsize -prepare_dispose -inline_prologue -sda=all -passsource -Wundef -no_callt -reserve_r2 --short_enum --prototype_errors --diag_error 193 -dual_debug -large_sda --no_commons -shorten_loads -shorten_moves -Wshadow -ignore_callt_state_in_interrupts -delete --preprocess_linker_directive -entry=_RESET_VECTOR -additional_sda_reg=0 -rh850_abi=ghs2014 -G -no_rosda
 
 ################################################################################
-# Include generated source files list to the global "C" file list              #
+# S-Record converter flags                                                     #
 ################################################################################
-#
-ASM_INCLUDE_PATH +=
-ASM_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\startup\include
-
-CC_INCLUDE_PATH +=
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\GHS\U2x
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\bsp\bsp_irq
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\bsp\common
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\freertos_config
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Demo\Common\include
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source\include
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\ghs\include
-CC_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\src
-
-CC_SRC_PATH +=
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\startup
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\GHS\U2x
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\src
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\bsp\bsp_irq
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Demo\Common\Minimal
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source
-CC_SRC_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source\portable\MemMang
-
-CPP_INCLUDE_PATH +=
-CPP_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\src
-CPP_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\bsp\bsp_irq
-CPP_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\bsp\common
-CPP_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\freertos_config
-CPP_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Demo\Common\include
-CPP_INCLUDE_PATH += $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source\include
-
-ASM_FILES_TO_BUILD  += \
-                 $(SPECIFIC_APPL_ROOT_PATH)\..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\GHS\U2x\portasm.850 \
-                 $(SPECIFIC_APPL_ROOT_PATH)\startup\coldreset.850 \
-                 $(SPECIFIC_APPL_ROOT_PATH)\startup\U2Ax_startup_PE0.850 \
-                 $(SPECIFIC_APPL_ROOT_PATH)\startup\U2Ax_startup_PEn.850 \
-                 $(SPECIFIC_APPL_ROOT_PATH)\src\RegTest.850
-###############################################################################
-# REGISTRY device sample app
-#
-
-ASM_FILES_TO_BUILD	+=
-OBJECTS_LINK_ONLY +=
-MAKE_CLEAN_RULES +=
-MAKE_DEBUG_RULES += debug_common_appl_makefile
-###############################################################################
-# Command to print debug information
-debug_common_appl_makefile:
-	@echo COMMON_SAMPLE_CORE_PATH = $(COMMON_SAMPLE_CORE_PATH)
-################################################################################
-# End of Include sample app source files list to the global "C" file list      #
-################################################################################
+SFLAGS= -S3
 
 ################################################################################
-# Search path for source and header files (For Make utility)                   #
+# Source files                                                                 #
 ################################################################################
+# Demo
+CC_FILES_TO_BUILD = \
+    $(SPECIFIC_APPL_ROOT_PATH)\src\main0.c \
+    $(SPECIFIC_APPL_ROOT_PATH)\src\RegTestsTask.c \
+    $(SPECIFIC_APPL_ROOT_PATH)\src\TestRunner.c
+
+# FreeRTOS kernel and GHS port
+CC_FILES_TO_BUILD += \
+    $(FREERTOS_PORT)\port.c \
+    $(FREERTOS_PORT)\mpu_wrappers_v2_asm.c \
+    $(FREERTOS_SOURCE)\timers.c \
+    $(FREERTOS_SOURCE)\tasks.c \
+    $(FREERTOS_SOURCE)\queue.c \
+    $(FREERTOS_SOURCE)\stream_buffer.c \
+    $(FREERTOS_SOURCE)\list.c \
+    $(FREERTOS_SOURCE)\event_groups.c \
+    $(FREERTOS_SOURCE)\croutine.c \
+    $(FREERTOS_SOURCE)\portable\Common\mpu_wrappers.c \
+    $(FREERTOS_SOURCE)\portable\Common\mpu_wrappers_v2.c \
+    $(FREERTOS_SOURCE)\portable\MemMang\heap_4.c
+
+# Common demo tasks
+CC_FILES_TO_BUILD += \
+    $(FREERTOS_DEMO_COMMON)\Minimal\semtest.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\recmutex.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\integer.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\flop.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\dynamic.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\death.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\crhook.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\crflash.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\countsem.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\blocktim.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\TimerDemo.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\TaskNotifyArray.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\TaskNotify.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\StreamBufferInterrupt.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\StreamBufferDemo.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\StaticAllocation.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\QueueSetPolling.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\QueueSet.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\QueueOverwrite.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\QPeek.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\PollQ.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\MessageBufferDemo.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\IntSemTest.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\GenQTest.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\EventGroupsDemo.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\BlockQ.c \
+    $(FREERTOS_DEMO_COMMON)\Minimal\AbortDelay.c
+
+# Assembler files
+ASM_FILES_TO_BUILD = \
+    $(FREERTOS_PORT)\portasm.850 \
+    $(SPECIFIC_APPL_ROOT_PATH)\startup\coldreset.850 \
+    $(SPECIFIC_APPL_ROOT_PATH)\startup\startup_PE0.850 \
+    $(SPECIFIC_APPL_ROOT_PATH)\startup\startup_PEn.850 \
+    $(SPECIFIC_APPL_ROOT_PATH)\src\RegTest.850
+
+################################################################################
+# Include paths                                                                #
+################################################################################
+CC_INCLUDE_PATH = \
+    $(SPECIFIC_APPL_ROOT_PATH)\freertos_config \
+    $(SPECIFIC_APPL_ROOT_PATH)\src \
+    $(SPECIFIC_APPL_ROOT_PATH)\device \
+    $(FREERTOS_DEMO_COMMON)\include \
+    $(FREERTOS_SOURCE)\include \
+    $(FREERTOS_PORT)
+
+# The assembler files use CC_INCLUDE_PATH too (memory_regions.h).
+ASM_INCLUDE_PATH = \
+    $(SPECIFIC_APPL_ROOT_PATH)\startup
+
+################################################################################
+# Linker directives files                                                      #
+################################################################################
+# LNKFILE includes LNKFILE_MEMORY: the linker runs the C preprocessor on the
+# linker files (--preprocess_linker_directive).
+LNKFILE = $(SPECIFIC_APPL_ROOT_PATH)\linker\U2Ax_FreeRTOS.ld
+LNKFILE_MEMORY = $(SPECIFIC_APPL_ROOT_PATH)\linker\memory_regions.ld
+
+################################################################################
+# Search path for source and header files (for make)                           #
+################################################################################
+CC_SRC_PATH = \
+    $(SPECIFIC_APPL_ROOT_PATH)\src \
+    $(SPECIFIC_APPL_ROOT_PATH)\startup \
+    $(FREERTOS_PORT) \
+    $(FREERTOS_SOURCE) \
+    $(FREERTOS_SOURCE)\portable\Common \
+    $(FREERTOS_SOURCE)\portable\MemMang \
+    $(FREERTOS_DEMO_COMMON)\Minimal
+
 VPATH=$(CC_SRC_PATH) $(CC_INCLUDE_PATH) $(OBJECT_OUTPUT_PATH) $(ASM_INCLUDE_PATH)
 
 ################################################################################
@@ -271,8 +185,6 @@ ASM_OBJECT_FILES_BUILT := $(subst :,/, $(ASM_OBJECT_FILES_BUILT))
 ASM_OBJECT_FILES_BUILT := $(notdir $(ASM_OBJECT_FILES_BUILT))
 ASM_OBJECT_FILES_BUILT :=  \
                   $(subst .$(ASM_FILE_SUFFIX),.$(ASM_OBJ_FILE_SUFFIX), $(ASM_OBJECT_FILES_BUILT))
-ASM_OBJECT_PATH_FILES_BUILT := $(ASM_OBJECT_FILES_BUILT)
-
 ASM_OBJECT_PATH_FILES_BUILT := \
                   $(addprefix $(OBJECT_OUTPUT_PATH)\, $(ASM_OBJECT_FILES_BUILT))
 
@@ -289,39 +201,26 @@ OBJECT_DEPS := $(OBJECT_DEPS:.$(ASM_OBJ_FILE_SUFFIX)=.d)
 endif
 
 ################################################################################
-# Remove the path from Source file names                                       #
-################################################################################
-CC_FILES_BUILT := $(subst \,/, $(CC_FILES_TO_BUILD))
-CC_FILES_BUILT := $(subst :,/, $(CC_FILES_BUILT))
-CC_FILES_BUILT := $(notdir $(CC_FILES_BUILT))
-
-################################################################################
-# Remove the path from Source file names                                       #
-################################################################################
-ASM_FILES_BUILT := $(subst \,/, $(ASM_FILES_TO_BUILD))
-ASM_FILES_BUILT := $(subst :,/, $(ASM_FILES_BUILT))
-ASM_FILES_BUILT := $(notdir $(ASM_FILES_BUILT))
-
-################################################################################
 # Prefix -I to all include paths (required for compiler)                       #
 ################################################################################
 COMPILER_INCLUDE := $(patsubst %,-I%,$(CC_INCLUDE_PATH))
 ASSEMBLER_INCLUDE := $(patsubst %,-I%,$(ASM_INCLUDE_PATH))
+
+.PHONY: clean clean_objs clean_all
+
 ################################################################################
 # Command to link all the generated object files and generate exe/S-Record     #
 ################################################################################
-$(EXE):$(OBJECT_FILES_BUILT) $(ASM_OBJECT_FILES_BUILT) $(LNKFILE) $(LNKFILE_COMMON)
+$(EXE):$(OBJECT_FILES_BUILT) $(ASM_OBJECT_FILES_BUILT) $(LNKFILE) $(LNKFILE_MEMORY)
 	@echo *********************************************************************
 	@echo Building the executable ...
-	$(LINKER) $(LNKFILE) $(LNKFILE_COMMON) $(LFLAGS) $(OBJECT_PATH_FILES_BUILT) \
-	$(OBJECTS_LINK_ONLY) $(STD_LIBRARY) \
+	$(LINKER) $(LNKFILE) $(LFLAGS) $(OBJECT_PATH_FILES_BUILT) \
 	-map="$(OBJECT_OUTPUT_PATH)\$(CURRENT_APPL).$(MAP_FILE_SUFFIX)" \
 	-o "$(OBJECT_OUTPUT_PATH)\$(EXE)"
 	@echo Generating Motorola S-Record file ...
 	$(CONVERTER) $(SFLAGS) "$(OBJECT_OUTPUT_PATH)\$(EXE)" \
-	-o "$(OBJECT_OUTPUT_PATH)\$(CURRENT_APPL_SRECORD).$(S_RECORD_SUFFIX)"
+	-o "$(OBJECT_OUTPUT_PATH)\$(CURRENT_APPL).$(S_RECORD_SUFFIX)"
 	@echo Done ...
-
 
 ################################################################################
 # Command to generate object files from all dependent assembly files           #
@@ -336,7 +235,6 @@ $(EXE):$(OBJECT_FILES_BUILT) $(ASM_OBJECT_FILES_BUILT) $(LNKFILE) $(LNKFILE_COMM
 ################################################################################
 # Command to generate object files from all dependent source files             #
 ################################################################################
-#
 %.o : %.c
 	@echo *********************************************************************
 	@echo Compiling $< ...
@@ -347,45 +245,21 @@ $(EXE):$(OBJECT_FILES_BUILT) $(ASM_OBJECT_FILES_BUILT) $(LNKFILE) $(LNKFILE_COMM
 ################################################################################
 # Command to clean the generated files                                         #
 ################################################################################
-clean: $(MAKE_CLEAN_RULES)
+clean:
+	@if exist "$(OBJECT_OUTPUT_PATH)" del /Q "$(OBJECT_OUTPUT_PATH)\*.*"
 
 ################################################################################
 # Command to clean the generated object files                                  #
 ################################################################################
 clean_objs:
-	@del /Q $(OBJECT_OUTPUT_PATH)\*.$(OBJ_FILE_SUFFIX)
+	@if exist "$(OBJECT_OUTPUT_PATH)" del /Q "$(OBJECT_OUTPUT_PATH)\*.$(OBJ_FILE_SUFFIX)" "$(OBJECT_OUTPUT_PATH)\*.$(ASM_OBJ_FILE_SUFFIX)"
 
 ################################################################################
 # Command to clean all the files in the output folder                          #
 ################################################################################
 clean_all:
-	@del /Q $(OBJECT_OUTPUT_PATH)\*.*
+	@if exist "$(OBJECT_OUTPUT_PATH)" del /Q "$(OBJECT_OUTPUT_PATH)\*.*"
 
 ################################################################################
-# Command to print debug information                                           #
+# End of the makefile                                                          #
 ################################################################################
-debug_base_make:
-	@echo PROJECT_ROOT = $(PROJECT_ROOT)
-	@echo LIBRARIES_TO_BUILD = $(LIBRARIES_TO_BUILD)
-	@echo OBJECTS_LINK_ONLY = $(OBJECTS_LINK_ONLY)
-	@echo OBJECT_OUTPUT_PATH = $(OBJECT_OUTPUT_PATH)
-	@echo CC_FILES_TO_BUILD = $(CC_FILES_TO_BUILD)
-	@echo ASM_FILES_TO_BUILD = $(ASM_FILES_TO_BUILD)
-	@echo OBJECT_PATH_FILES_BUILT = $(OBJECT_PATH_FILES_BUILT)
-	@echo CC_INCLUDE_PATH = $(CC_INCLUDE_PATH)
-	@echo CPP_INCLUDE_PATH = $(CPP_INCLUDE_PATH)
-	@echo ASM_INCLUDE_PATH = $(ASM_INCLUDE_PATH)
-	@echo MAKE_CLEAN_RULES = $(MAKE_CLEAN_RULES)
-	@echo MAKE_COMPILE_RULES = $(MAKE_COMPILE_RULES)
-	@echo MAKE_DEBUG_RULES = $(MAKE_DEBUG_RULES)
-	@echo CC_FILES_BUILT = $(CC_FILES_BUILT)
-	@echo OBJECT_FILES_BUILT = $(OBJECT_FILES_BUILT)
-	@echo VPATH = $(VPATH)
-	@echo EXE = $(EXE)
-	@echo COMPILER_INCLUDE = $(COMPILER_INCLUDE)
-	@echo ASSEMBLER_INCLUDE = $(ASSEMBLER_INCLUDE)
-	@echo EXE_FILE_SUFFIX = $(EXE_FILE_SUFFIX)
-
-##############################################################################
-# End of the Base Make script                                                #
-##############################################################################

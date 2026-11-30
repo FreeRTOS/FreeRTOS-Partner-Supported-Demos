@@ -1,5 +1,5 @@
 /*
- * FreeRTOS Kernel V11.2.0
+ * FreeRTOS Kernel <DEVELOPMENT BRANCH>
  * Copyright (C) 2024 Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of
@@ -28,28 +28,45 @@
 #ifndef FREERTOS_CONFIG_H
 #define FREERTOS_CONFIG_H
 
-/*-----------------------------------------------------------
-* Application specific definitions.
-*
-* These definitions should be adjusted for your particular hardware and
-* application requirements.
-*
-* THESE PARAMETERS ARE DESCRIBED WITHIN THE 'CONFIGURATION' SECTION OF THE
-* FreeRTOS API DOCUMENTATION AVAILABLE ON THE FreeRTOS.org WEB SITE.
-*
-* See http://www.freertos.org/a00110.html
-*----------------------------------------------------------*/
+/*
+ * Suppress GHS warnings raised by upstream FreeRTOS kernel/demo code:
+ *   550  - Set but never used.
+ *   111  - Intentional unreachable code after configASSERT in port.c.
+ *   1721 - Identifier shadows a type (QueueSet.c).
+ */
+#if defined( __ghs__ )
+    #pragma diag_suppress = 550, 111, 1721
+#endif
 
-/* Supported device */
-#define U2Bx_DEVICES                        1
-#define U2Ax_DEVICES                        2
-#define configDEVICE_NAME                   U2Ax_DEVICES
+/*----------------------------------------------------------
+ * Application specific definitions.
+ *
+ * These definitions should be adjusted for your particular hardware and
+ * application requirements.
+ *
+ * THESE PARAMETERS ARE DESCRIBED WITHIN THE 'CONFIGURATION' SECTION OF THE
+ * FreeRTOS API DOCUMENTATION AVAILABLE ON THE FreeRTOS.org WEB SITE.
+ *
+ * See http://www.freertos.org/a00110.html
+ *----------------------------------------------------------*/
+
+/*
+ * configENABLE_FPU, configENABLE_FXU, configENABLE_MPU, configUSE_MPU_WRAPPERS_V1 and the PEn selection (PE1_USED)
+ * are in memory_regions.h, which the startup files and the port assembler file read too.
+ */
+#include "memory_regions.h"
+
+/* RTOS tick timer of the port: OSTM0. */
+#define configOSTM0_EIC_ADDRESS             ( 0xFFF8018EUL )
+#define configOSTM0_CMP_ADDRESS             ( 0xFFBF0000UL )
+#define configOSTM0_CTL_ADDRESS             ( 0xFFBF0020UL )
+#define configOSTM0_TS_ADDRESS              ( 0xFFBF0014UL )
 
 /* Constants that describe the hardware and memory usage. */
-#define configCPU_CLOCK_HZ                  ( 24000000UL )      /* 24MHz */
+#define configTIMER_CLOCK_HZ                ( 20000000UL )      /* 20MHz */
 #define configTICK_RATE_HZ                  ( ( TickType_t ) 1000 )
 #define configTOTAL_HEAP_SIZE               ( ( size_t ) ( 256 * 1024 ) )
-#define configMINIMAL_STACK_SIZE            ( ( uint16_t ) 512 )
+#define configMINIMAL_STACK_SIZE            ( ( uint16_t ) 768 )
 #define configSUPPORT_DYNAMIC_ALLOCATION    1
 #define configSUPPORT_STATIC_ALLOCATION     0
 #define configTIMER_INT_PRIORITY            portINT_PRIORITY_LEVEL14
@@ -58,44 +75,38 @@
 #define configMAX_PRIORITIES                5
 #define configUSE_PREEMPTION                1
 #define configUSE_TIME_SLICING              1
-#define configIDLE_SHOULD_YIELD             1
+
+/*
+ * Keep 0 when more than one PE runs FreeRTOS.
+ * With 1, the idle tasks keep the other PEn busy and the tick can be delayed.
+ */
+#define configIDLE_SHOULD_YIELD             0
 #define configMAX_TASK_NAME_LEN             ( 10 )
 #define configTICK_TYPE_WIDTH_IN_BITS       TICK_TYPE_WIDTH_32_BITS
 
-#ifndef __ASSEMBLER__
-    extern uint32_t stacktop[];
-    extern uint32_t stacktop_PE1[];
-
-    #define configPORT_ISR_STACK_TOPS              \
-    {                                              \
-        ( UBaseType_t ) ( uintptr_t ) stacktop,    \
-        ( UBaseType_t ) ( uintptr_t ) stacktop_PE1 \
-    }
-#endif
-
 /* Software timer definitions. */
-#define configUSE_TIMERS                  1
-#define configTIMER_TASK_PRIORITY         2
-#define configTIMER_QUEUE_LENGTH          5
-#define configTIMER_TASK_STACK_DEPTH      ( configMINIMAL_STACK_SIZE * 3 )
+#define configUSE_TIMERS                    1
+#define configTIMER_TASK_PRIORITY           2
+#define configTIMER_QUEUE_LENGTH            5
+#define configTIMER_TASK_STACK_DEPTH        ( configMINIMAL_STACK_SIZE * 3 )
 
 /* Constants that build features in or out. */
-#define configUSE_MUTEXES                 1
-#define configUSE_RECURSIVE_MUTEXES       1
-#define configUSE_COUNTING_SEMAPHORES     1
-#define configUSE_QUEUE_SETS              1
-#define configUSE_TASK_NOTIFICATIONS      1
-#define configUSE_TRACE_FACILITY          1
-#define configUSE_TICKLESS_IDLE           0
-#define configUSE_APPLICATION_TASK_TAG    0
-#define configUSE_NEWLIB_REENTRANT        0
-#define configUSE_CO_ROUTINES             0
-#define configUSE_EVENT_GROUPS            1
+#define configUSE_MUTEXES                   1
+#define configUSE_RECURSIVE_MUTEXES         1
+#define configUSE_COUNTING_SEMAPHORES       1
+#define configUSE_QUEUE_SETS                1
+#define configUSE_TASK_NOTIFICATIONS        1
+#define configUSE_TRACE_FACILITY            1
+#define configUSE_TICKLESS_IDLE             0
+#define configUSE_APPLICATION_TASK_TAG      0
+#define configUSE_NEWLIB_REENTRANT          0
+#define configUSE_CO_ROUTINES               0
+#define configUSE_EVENT_GROUPS              1
 
 /* Constants provided for debugging and optimisation assistance. */
-#define configCHECK_FOR_STACK_OVERFLOW    1
-#define configQUEUE_REGISTRY_SIZE         0
-#define configASSERT( x )    if( ( x ) == 0 ) { taskDISABLE_INTERRUPTS(); for( ; ; ) {} }
+#define configCHECK_FOR_STACK_OVERFLOW      1
+#define configQUEUE_REGISTRY_SIZE           0
+#define configASSERT( x )    if( ( x ) == 0 ) { taskDISABLE_INTERRUPTS(); for( ; ; ) {; } }
 
 /* Constants that define which hook (callback) functions should be used. */
 #define configUSE_IDLE_HOOK                        0
@@ -104,41 +115,74 @@
 #define configUSE_MALLOC_FAILED_HOOK               0
 
 /* Port specific configuration. */
-#define configENABLE_MPU                           0
 #define configENABLE_TRUSTZONE                     0
 #define configMINIMAL_SECURE_STACK_SIZE            ( ( uint32_t ) 1024 )
 #define configRUN_FREERTOS_SECURE_ONLY             0
-#define configNUMBER_OF_CORES                      2
-
-#define configRUN_MULTIPLE_PRIORITIES              1 /* Switch to 0 or 1. */
-#define configUSE_CORE_AFFINITY                    0
-#define configTICK_CORE                            0
-#define configUSE_TASK_PREEMPTION_DISABLE          0
-#define portCRITICAL_NESTING_IN_TCB                1
-#define configUSE_PASSIVE_IDLE_HOOK                0
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION    0
 
-/* Set the following definitions to 1 to include the API function, or zero
- * to exclude the API function.  NOTE:  Setting an INCLUDE_ parameter to 0 is
- * only necessary if the linker does not automatically remove functions that are
- * not referenced anyway. */
-#define INCLUDE_vTaskPrioritySet                   1
-#define INCLUDE_uxTaskPriorityGet                  1
-#define INCLUDE_vTaskDelete                        1
-#define INCLUDE_vTaskSuspend                       1
-#define INCLUDE_vTaskDelayUntil                    1
-#define INCLUDE_vTaskDelay                         1
-#define INCLUDE_xTaskGetIdleTaskHandle             1
-#define INCLUDE_xTaskAbortDelay                    1
-#define INCLUDE_xQueueGetMutexHolder               1
-#define INCLUDE_xSemaphoreGetMutexHolder           1
-#define INCLUDE_xTaskGetHandle                     1
-#define INCLUDE_uxTaskGetStackHighWaterMark        1
-#define INCLUDE_uxTaskGetStackHighWaterMark2       1
-#define INCLUDE_eTaskGetState                      1
-#define INCLUDE_xTaskResumeFromISR                 1
-#define INCLUDE_xTimerPendFunctionCall             1
-#define INCLUDE_xTaskGetSchedulerState             1
-#define INCLUDE_xTaskGetCurrentTaskHandle          1
+/* Top of the system stack of each PE (startup_PE0.850, startup_PEn.850), also used as its interrupt stack. */
+extern uint32_t stacktop[];
+
+#if ( configNUMBER_OF_CORES > 1 )
+    extern uint32_t PE1_stacktop[];
+#endif
+
+#if ( configNUMBER_OF_CORES == 2 )
+    #define configPORT_ISR_STACK_TOPS              \
+    {                                              \
+        ( UBaseType_t ) ( uintptr_t ) stacktop,    \
+        ( UBaseType_t ) ( uintptr_t ) PE1_stacktop \
+    }
+#else
+    #define configPORT_ISR_STACK_TOPS          \
+    {                                          \
+        ( UBaseType_t ) ( uintptr_t ) stacktop \
+    }
+#endif /* End of #if ( configNUMBER_OF_CORES == 2 ) */
+
+/* SMP (multicore) configuration. */
+#if ( configNUMBER_OF_CORES > 1 )
+    /* PEn that run FreeRTOS: PE0 to PE(configNUMBER_OF_CORES - 1). */
+    #define configCORE_ID_MASK    ( 1UL | ( PE1_USED * ( 1UL << 1 ) ) )
+
+/* Spinlock word of the SMP port: word 0 of the .mev_address section in Cluster RAM 0 (linker script .ld). */
+    extern uint32_t __ghsbegin_mev_address[];
+
+    #define configSPINLOCK_ADDRESS               ( __ghsbegin_mev_address )
+
+    #define configRUN_MULTIPLE_PRIORITIES        1   /* Switch to 0 or 1. */
+    #define configUSE_CORE_AFFINITY              0
+    #define configTICK_CORE                      0
+    #define configUSE_TASK_PREEMPTION_DISABLE    0
+    #define configUSE_PASSIVE_IDLE_HOOK          0
+#endif /* End of #if ( configNUMBER_OF_CORES > 1 ) */
+
+/*
+ * Set the following definitions to 1 to include the API function,
+ * or zero to exclude the API function.
+ *
+ * NOTE:
+ * Setting an INCLUDE_ parameter to 0 is only necessary
+ * if the linker does not automatically remove functions
+ * that are not referenced anyway.
+ */
+#define INCLUDE_vTaskPrioritySet                1
+#define INCLUDE_uxTaskPriorityGet               1
+#define INCLUDE_vTaskDelete                     1
+#define INCLUDE_vTaskSuspend                    1
+#define INCLUDE_vTaskDelayUntil                 1
+#define INCLUDE_vTaskDelay                      1
+#define INCLUDE_xTaskGetIdleTaskHandle          1
+#define INCLUDE_xTaskAbortDelay                 1
+#define INCLUDE_xQueueGetMutexHolder            1
+#define INCLUDE_xSemaphoreGetMutexHolder        1
+#define INCLUDE_xTaskGetHandle                  1
+#define INCLUDE_uxTaskGetStackHighWaterMark     1
+#define INCLUDE_uxTaskGetStackHighWaterMark2    1
+#define INCLUDE_eTaskGetState                   1
+#define INCLUDE_xTaskResumeFromISR              1
+#define INCLUDE_xTimerPendFunctionCall          1
+#define INCLUDE_xTaskGetSchedulerState          1
+#define INCLUDE_xTaskGetCurrentTaskHandle       1
 
 #endif /* FREERTOS_CONFIG_H */

@@ -2,21 +2,46 @@
 -- File name: coldreset.850
 -------------------------------------------------------------------------------
 -- Environment:
---              IDE:            GHS Multi V7.1.4 or later
+--              Device:         U2A8
+--              IDE:            GHS MULTI V7.1.4 or later
 -------------------------------------------------------------------------------
+-- Common reset entry of all PEn.
+--   - Reset vector table (RBASE = 0x00000000).
+--   - Register initialization of the PE that executes the reset.
+--   - PE0: Jumps to _RESET_PE0 (startup_PE0.850).
+--          PE0 clears the RAM areas of the application and runs the C runtime initialization.
+--          main() then starts the other PEn, see _vStartPEn.
+--   - PEn (n > 0): Jumps to _RESET_PEn (startup_PEn.850).
+-------------------------------------------------------------------------------
+#include <startup.inc>
+
+-- Read PE1_USED from memory_regions.h.
+#include "memory_regions.h"
+
+#if (PE1_USED == 1)
+  -- Boot control register: bit n = 1 starts PEn.
+  .set  BOOTCTRL_ADDR, 0xFFFB2000
+  .set  BOOTCTRL_BC1,  0x00000002
+
+  -- Wait before the start of each PEn: 40000 iterations of at least one
+  -- CPU clock cycle cover 100 us for a CPU clock up to 400 MHz.
+  .set  PE_START_WAIT_COUNT, 40000
+
+#endif
+
   .extern   _RESET_PE0
+
+#if (PE1_USED == 1)
+  .extern   _RESET_PEn
+#endif
+
+  .global   _vStartPEn
   .text
 
 -------------------------------------------------------------------------------
 -------------  Common Startup Routine
 -------------------------------------------------------------------------------
 _RESET:
-  -- PE0 set Boot Control Register for all PE
-  stsr  0,    r1, 2
-  andi  0x7,  r1, r1
-  SYNCI
-
-_PE_RESET:
   -- CPU function group program registers initialization
   mov   r0, r2
   mov   r0, r3
@@ -71,32 +96,86 @@ _PE_RESET:
   ldsr  r0,         MEA,   2
   ldsr  r0,         MEI,   2
 
+  -- MPU function registers initialization.
+  -- Clear every implemented MPU entry. MPCFG.NMPUE holds the number of entries minus one.
+  ldsr  r0,  8, 5       -- MCA
+  ldsr  r0,  9, 5       -- MCS
+  ldsr  r0, 11, 5       -- MCR
+  ldsr  r0, 12, 5       -- MCI
+  stsr  2, r7, 5        -- MPCFG
+  andi  0x1F, r7, r7
+  add   1, r7
+  mov   r0, r6
+_mpu_clear_loop:
+  ldsr  r6, 16, 5       -- MPIDX
+  ldsr  r0, 20, 5       -- MPLA
+  ldsr  r0, 21, 5       -- MPUA
+  ldsr  r0, 22, 5       -- MPAT
+  add   1, r6
+  cmp   r7, r6
+  bne   _mpu_clear_loop
+  ldsr  r0, 24, 5       -- MPID0
+  ldsr  r0, 25, 5       -- MPID1
+  ldsr  r0, 26, 5       -- MPID2
+  ldsr  r0, 27, 5       -- MPID3
+  ldsr  r0, 28, 5       -- MPID4
+  ldsr  r0, 29, 5       -- MPID5
+  ldsr  r0, 30, 5       -- MPID6
+  ldsr  r0, 31, 5       -- MPID7
+  mov   r0, r6
+  mov   r0, r7
+
   -- Do not Initialize registers list
   -- Following registers is not set by this startup routine
   -- SNZCFG, SPID, SPIDLIST, MCTL, PID, SVLOCK,
   -- PEID, BMID, RBCR0, RBCR1, RBNR, RBIP
 
-  -- PE0 Startup Routine
-  stsr  0,    r1, 2
-  andi  0x7,  r1, r1
-  mov   _RESET_PE0, r1
-  jmp   [r1]
+  -- Jump to the startup routine of the PE
 
-__unused_isr:
-  br __unused_isr
+#if (PE1_USED == 1)
+  jmpIfPEn  _RESET_PEn, PE1
+#endif
 
--------------------------------------------------------------------------------
--------------  Add section ".intvect_PE0" to your linker command file
--------------  at address 0x0000
--------------------------------------------------------------------------------
-.section".intvect_PE0",.text
+  jmpIfPEn  _RESET_PE0, PE0
+
+  -- A PEn that does not run FreeRTOS stays here.
+_PEn_NOT_USED:
+  snooze
+  br    _PEn_NOT_USED
 
 -------------------------------------------------------------------------------
--------------  Initializing of interrupt vector table
--------------  Please don't modify this section
+--   void vStartPEn( void )
+--   Called by PE0 in main() (main0.c) after the C runtime initialization.
+--   Starts the PEn that run FreeRTOS, one PEn after the other:
+--     Waits 100 us, then sets BOOTCTRL.BCn of the next PEn.
+--     The start-ups of two CPUs must be at least 100 us apart.
+--     Source: RH850/U2A-EVA Group User's Manual: Hardware.
+--   Uses r10 and r11 only.
 -------------------------------------------------------------------------------
+_vStartPEn:
+#if (PE1_USED == 1)
+  syncm                         -- RAM initialization is visible to PEn
+  mov   BOOTCTRL_ADDR, r11
+
+  mov   PE_START_WAIT_COUNT, r10
+_vStartPEn_wait_PE1:
+  add   -1, r10
+  bne   _vStartPEn_wait_PE1
+
+  ld.w  0[r11], r10
+  ori   BOOTCTRL_BC1, r10, r10
+  st.w  r10, 0[r11]
+  syncp
+
+#endif
+
+  jmp   [lp]
+
+-------------------------------------------------------------------------------
+-------------  RESET: Reset entry of all PEn at CODE_FLASH_START
+-------------------------------------------------------------------------------
+.section "RESET", .text
   .global _RESET_VECTOR
-  .offset 0x0000
 _RESET_VECTOR:
     .extern _RESET
     jr _RESET

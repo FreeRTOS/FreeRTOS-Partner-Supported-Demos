@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <MicomToolCommonProjectFile Version="1.00">
-  <CreatorType Name="CubeSuite+" Version="V8.13.00  [05 Dec 2024]" />
+  <CreatorType Name="CubeSuite+" Version="V8.16.00  [19 Jun 2026]" />
   <Placeholders>
     <PlaceholderPrefix>%</PlaceholderPrefix>
     <PlaceholderPostfix>%</PlaceholderPostfix>
@@ -43,6 +43,11 @@
           <Path>..\..\..\..\Common\include\TaskNotify.h</Path>
           <Path>..\..\..\..\Common\include\TaskNotifyArray.h</Path>
           <Path>..\..\..\..\Common\include\TimerDemo.h</Path>
+          <Path>..\..\..\..\Common\include\comtest.h</Path>
+          <Path>..\..\..\..\Common\include\comtest_strings.h</Path>
+          <Path>..\..\..\..\Common\include\comtest2.h</Path>
+          <Path>..\..\..\..\Common\include\crflash.h</Path>
+          <Path>..\..\..\..\Common\include\crhook.h</Path>
         </Category>
         <Category Name="Minimal">
           <Path>..\..\..\..\Common\Minimal\AbortDelay.c</Path>
@@ -68,7 +73,6 @@
           <Path>..\..\..\..\Common\Minimal\QueueOverwrite.c</Path>
           <Path>..\..\..\..\Common\Minimal\QueueSet.c</Path>
           <Path>..\..\..\..\Common\Minimal\QueueSetPolling.c</Path>
-          <Path>..\..\..\..\Common\Minimal\readme.txt</Path>
           <Path>..\..\..\..\Common\Minimal\recmutex.c</Path>
           <Path>..\..\..\..\Common\Minimal\semtest.c</Path>
           <Path>..\..\..\..\Common\Minimal\StaticAllocation.c</Path>
@@ -77,37 +81,28 @@
           <Path>..\..\..\..\Common\Minimal\TaskNotify.c</Path>
           <Path>..\..\..\..\Common\Minimal\TaskNotifyArray.c</Path>
           <Path>..\..\..\..\Common\Minimal\TimerDemo.c</Path>
+          <Path>..\..\..\..\Common\Minimal\comtest.c</Path>
+          <Path>..\..\..\..\Common\Minimal\comtest_strings.c</Path>
+          <Path>..\..\..\..\Common\Minimal\sp_flop.c</Path>
         </Category>
       </Category>
       <Category Name="..\..\..\..\..\Source">
-        <Path>..\..\..\..\..\Source\.git</Path>
-        <Path>..\..\..\..\..\Source\.git-blame-ignore-revs</Path>
-        <Path>..\..\..\..\..\Source\.gitattributes</Path>
-        <Path>..\..\..\..\..\Source\CMakeLists.txt</Path>
         <Path>..\..\..\..\..\Source\croutine.c</Path>
-        <Path>..\..\..\..\..\Source\cspell.config.yaml</Path>
         <Path>..\..\..\..\..\Source\event_groups.c</Path>
         <Category Name="examples">
           <Category Name="cmake_example">
-            <Path>..\..\..\..\..\Source\examples\cmake_example\CMakeLists.txt</Path>
             <Path>..\..\..\..\..\Source\examples\cmake_example\main.c</Path>
           </Category>
           <Category Name="coverity">
-            <Path>..\..\..\..\..\Source\examples\coverity\CMakeLists.txt</Path>
             <Path>..\..\..\..\..\Source\examples\coverity\coverity_misra.config</Path>
             <Path>..\..\..\..\..\Source\examples\coverity\FreeRTOSConfig.h</Path>
-            <Path>..\..\..\..\..\Source\examples\coverity\README.md</Path>
           </Category>
           <Category Name="template_configuration">
             <Path>..\..\..\..\..\Source\examples\template_configuration\FreeRTOSConfig.h</Path>
-            <Path>..\..\..\..\..\Source\examples\template_configuration\readme.md</Path>
           </Category>
         </Category>
-        <Path>..\..\..\..\..\Source\GitHub-FreeRTOS-Kernel-Home.url</Path>
-        <Path>..\..\..\..\..\Source\History.txt</Path>
         <Category Name="include">
           <Path>..\..\..\..\..\Source\include\atomic.h</Path>
-          <Path>..\..\..\..\..\Source\include\CMakeLists.txt</Path>
           <Path>..\..\..\..\..\Source\include\croutine.h</Path>
           <Path>..\..\..\..\..\Source\include\deprecated_definitions.h</Path>
           <Path>..\..\..\..\..\Source\include\event_groups.h</Path>
@@ -125,17 +120,12 @@
           <Path>..\..\..\..\..\Source\include\semphr.h</Path>
           <Path>..\..\..\..\..\Source\include\StackMacros.h</Path>
           <Path>..\..\..\..\..\Source\include\stack_macros.h</Path>
-          <Path>..\..\..\..\..\Source\include\stdint.readme</Path>
           <Path>..\..\..\..\..\Source\include\stream_buffer.h</Path>
           <Path>..\..\..\..\..\Source\include\task.h</Path>
           <Path>..\..\..\..\..\Source\include\timers.h</Path>
         </Category>
-        <Path>..\..\..\..\..\Source\LICENSE.md</Path>
         <Path>..\..\..\..\..\Source\list.c</Path>
-        <Path>..\..\..\..\..\Source\manifest.yml</Path>
-        <Path>..\..\..\..\..\Source\MISRA.md</Path>
         <Category Name="portable">
-          <Path>..\..\..\..\..\Source\portable\CMakeLists.txt</Path>
           <Category Name="Common">
             <Path>..\..\..\..\..\Source\portable\Common\mpu_wrappers.c</Path>
             <Path>..\..\..\..\..\Source\portable\Common\mpu_wrappers_v2.c</Path>
@@ -146,18 +136,13 @@
             <Path>..\..\..\..\..\Source\portable\MemMang\heap_3.c</Path>
             <Path>..\..\..\..\..\Source\portable\MemMang\heap_4.c</Path>
             <Path>..\..\..\..\..\Source\portable\MemMang\heap_5.c</Path>
-            <Path>..\..\..\..\..\Source\portable\MemMang\ReadMe.url</Path>
           </Category>
-          <Path>..\..\..\..\..\Source\portable\readme.txt</Path>
           <Category Name="template">
             <Path>..\..\..\..\..\Source\portable\template\port.c</Path>
             <Path>..\..\..\..\..\Source\portable\template\portmacro.h</Path>
           </Category>
         </Category>
         <Path>..\..\..\..\..\Source\queue.c</Path>
-        <Path>..\..\..\..\..\Source\Quick_Start_Guide.url</Path>
-        <Path>..\..\..\..\..\Source\README.md</Path>
-        <Path>..\..\..\..\..\Source\sbom.spdx</Path>
         <Path>..\..\..\..\..\Source\stream_buffer.c</Path>
         <Path>..\..\..\..\..\Source\tasks.c</Path>
         <Path>..\..\..\..\..\Source\timers.c</Path>
@@ -166,10 +151,7 @@
         <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\port.c</Path>
         <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\portasm.s</Path>
         <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\portmacro.h</Path>
-      </Category>
-      <Category Name="freertos_cfg">
-        <Path>freertos_cfg\FreeRTOSConfig.h</Path>
-        <Path>freertos_cfg\FreeRTOSConfigMultiCore.h</Path>
+        <Path>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x\mpu_wrappers_v2_asm.c</Path>
       </Category>
       <Category Name="src">
         <Path>src\main0.c</Path>
@@ -178,22 +160,26 @@
         <Path>src\RegTest.s</Path>
         <Path>src\RegTests.h</Path>
         <Path>src\TestRunner.h</Path>
-        <Path>src\Config_UART0.c</Path>
-        <Path>src\Config_UART0.h</Path>
       </Category>
       <Category Name="startup">
         <Path>startup\coldreset.asm</Path>
         <Path>startup\startup_PE0.asm</Path>
         <Path>startup\startup_PEn.asm</Path>
       </Category>
-      <Category Name="bsp">
-        <Category Name="bsp_irq">
-          <Path>bsp\bsp_irq\vector_data.h</Path>
-        </Category>
-        <Category Name="common">
-          <Path>bsp\common\bsp_compiler_support.h</Path>
-          <Path>bsp\common\iodefine.h</Path>
-        </Category>
+      <Category Name="device">
+        <Path>device\compiler_support.h</Path>
+        <Path>device\iodefine.h</Path>
+      </Category>
+      <Category Name="freertos_config">
+        <Path>freertos_config\FreeRTOSConfig.h</Path>
+        <Path>freertos_config\FreeRTOSConfigMultiCore.h</Path>
+        <Path>freertos_config\memory_regions.inc</Path>
+        <Path>freertos_config\memory_regions.h</Path>
+      </Category>
+      <Category Name="drivers">
+        <Path>drivers\Config_UART0.c</Path>
+        <Path>drivers\Config_UART0.h</Path>
+        <Path>drivers\nanoprintf.h</Path>
       </Category>
     </Files>
     <DebugOptions>
@@ -203,9 +189,11 @@
       <DebugToolSettings />
     </DebugOptions>
     <Device Series="RH850">R7F702301B</Device>
-    <BuildOptions Name="CC-RH" Version="V2.07.00">
+    <BuildOptions Name="CC-RH" Version="V2.08.00">
       <BuildMode Name="DefaultBuild" Active="True">
         <LinkOrder>
+          <Path>DefaultBuild\port.obj</Path>
+          <Path>DefaultBuild\portasm.obj</Path>
           <Path>DefaultBuild\croutine.obj</Path>
           <Path>DefaultBuild\event_groups.obj</Path>
           <Path>DefaultBuild\list.obj</Path>
@@ -213,6 +201,8 @@
           <Path>DefaultBuild\stream_buffer.obj</Path>
           <Path>DefaultBuild\tasks.obj</Path>
           <Path>DefaultBuild\timers.obj</Path>
+          <Path>DefaultBuild\mpu_wrappers.obj</Path>
+          <Path>DefaultBuild\mpu_wrappers_v2.obj</Path>
           <Path>DefaultBuild\heap_4.obj</Path>
           <Path>DefaultBuild\main0.obj</Path>
           <Path>DefaultBuild\coldreset.obj</Path>
@@ -234,7 +224,6 @@
           <Path>DefaultBuild\GenQTest.obj</Path>
           <Path>DefaultBuild\integer.obj</Path>
           <Path>DefaultBuild\IntSemTest.obj</Path>
-          <Path>DefaultBuild\MessageBufferAMP.obj</Path>
           <Path>DefaultBuild\MessageBufferDemo.obj</Path>
           <Path>DefaultBuild\PollQ.obj</Path>
           <Path>DefaultBuild\QPeek.obj</Path>
@@ -249,22 +238,18 @@
           <Path>DefaultBuild\TaskNotify.obj</Path>
           <Path>DefaultBuild\TaskNotifyArray.obj</Path>
           <Path>DefaultBuild\TimerDemo.obj</Path>
-          <Path>DefaultBuild\port.obj</Path>
-          <Path>DefaultBuild\portasm.obj</Path>
           <Path>DefaultBuild\Config_UART0.obj</Path>
+          <Path>DefaultBuild\mpu_wrappers_v2_asm.obj</Path>
         </LinkOrder>
         <CommonOptions>
-          <IncludePathForC>freertos_cfg</IncludePathForC>
-          <IncludePathForC>..\..\..\..\..\Demo\Common\include</IncludePathForC>
-          <IncludePathForC>..\..\..\..\..\Source\include</IncludePathForC>
+          <IncludePathForC>freertos_config</IncludePathForC>
           <IncludePathForC>src</IncludePathForC>
-          <IncludePathForC>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x</IncludePathForC>
-          <IncludePathForC>..\..\..\..\..\Source\portable</IncludePathForC>
+          <IncludePathForC>device</IncludePathForC>
+          <IncludePathForC>drivers</IncludePathForC>
+          <IncludePathForC>..\..\..\..\Common\include</IncludePathForC>
           <IncludePathForC>..\..\..\..\..\Source\include</IncludePathForC>
-          <IncludePathForC>bsp\bsp_irq</IncludePathForC>
-          <IncludePathForC>bsp\common</IncludePathForC>
-          <IncludePathForC>..\..\..\..\..\Demo\Common\include</IncludePathForC>
-          <IncludePathForC>..\..\..\..\..\Demo\Common\Minimal</IncludePathForC>
+          <IncludePathForC>..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x</IncludePathForC>
+          <IncludePathForAsm>freertos_config</IncludePathForAsm>
         </CommonOptions>
         <GeneralOptions>
           <SimultaneouslyBuild>False</SimultaneouslyBuild>
@@ -275,17 +260,13 @@
           <Option>-g</Option>
           <Option>-g_line</Option>
           <Option>-Onothing</Option>
-          <Option>-Ifreertos_cfg</Option>
-          <Option>-I..\..\..\..\..\Demo\Common\include</Option>
-          <Option>-I..\..\..\..\..\Source\include</Option>
+          <Option>-Ifreertos_config</Option>
           <Option>-Isrc</Option>
-          <Option>-I..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x</Option>
-          <Option>-I..\..\..\..\..\Source\portable</Option>
+          <Option>-Idevice</Option>
+          <Option>-Idrivers</Option>
+          <Option>-I..\..\..\..\Common\include</Option>
           <Option>-I..\..\..\..\..\Source\include</Option>
-          <Option>-Ibsp\bsp_irq</Option>
-          <Option>-Ibsp\common</Option>
-          <Option>-I..\..\..\..\..\Demo\Common\include</Option>
-          <Option>-I..\..\..\..\..\Demo\Common\Minimal</Option>
+          <Option>-I..\..\..\..\..\Source\portable\ThirdParty\Partner-Supported-Ports\CCRH\U2x</Option>
           <Option>-lang=c99</Option>
           <Option>-c</Option>
         </CompileOptions>
@@ -293,7 +274,7 @@
           <Option>-Xobj_path=%BuildModeName%</Option>
           <Option>-Xcpu=g4mh</Option>
           <Option>-g</Option>
-          <Option>-DconfigDISABLE_FXU</Option>
+          <Option>-Ifreertos_config</Option>
           <Option>-c</Option>
         </AssembleOptions>
         <LinkOptions>
@@ -316,23 +297,23 @@
           <Option>-EXIt</Option>
         </LinkOptions>
         <IOHeaderGenerationOptions>
-          <Option>"-df=C:\Program Files (x86)\Renesas Electronics\CS+\CC\Device\RH850\Devicefile\DR7F702301B.DVF"</Option>
-          <Option>-o=C:\An_Nguyen\FSP\GIT_FreeRTOS_Refer\GIT_FreeRTOS_Community\FreeRTOS\FreeRTOS\Demo\ThirdParty\Partner-Supported-Demos\RH850_U2Ax_CCRH\U2Ax_FreeRTOS_Demo_MultiCore\iodefine.h</Option>
           <Option>-def=off</Option>
           <Option>-f</Option>
           <UpdateIOMode>None</UpdateIOMode>
         </IOHeaderGenerationOptions>
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\flash.c" />
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\flash_timer.c" />
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\IntQueue.c" />
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\MessageBufferAMP.c" />
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\comtest.c" />
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\comtest_strings.c" />
+        <NoTargetFile Target="..\..\..\..\Common\Minimal\sp_flop.c" />
         <NoTargetFile Target="..\..\..\..\..\Source\examples\cmake_example\main.c" />
-        <NoTargetFile Target="..\..\..\..\..\Source\portable\Common\mpu_wrappers.c" />
-        <NoTargetFile Target="..\..\..\..\..\Source\portable\Common\mpu_wrappers_v2.c" />
         <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_1.c" />
         <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_2.c" />
         <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_3.c" />
         <NoTargetFile Target="..\..\..\..\..\Source\portable\MemMang\heap_5.c" />
         <NoTargetFile Target="..\..\..\..\..\Source\portable\template\port.c" />
-        <NoTargetFile Target="..\..\..\..\Common\Minimal\flash.c" />
-        <NoTargetFile Target="..\..\..\..\Common\Minimal\flash_timer.c" />
-        <NoTargetFile Target="..\..\..\..\Common\Minimal\IntQueue.c" />
       </BuildMode>
     </BuildOptions>
   </Project>
